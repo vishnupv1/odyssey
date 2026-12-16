@@ -1022,7 +1022,7 @@ const empty = (icon, title, text, cta = '') => `<div class="empty"><div class="e
 const callout = (text, tone = '', icon) => `<div class="callout ${tone}">${ic(icon || (tone === 'warn' ? 'alert' : tone === 'ok' ? 'check' : tone === 'danger' ? 'alert' : tone === 'ai' ? 'sparkles' : 'info'), 17)}<div>${text}</div></div>`;
 const kpi = (label, value, foot, icon, to, tip) => `<${to ? `button data-act="go" data-to="${esc(to)}"` : 'div'} class="kpi ${to ? '' : 'card'}" ${tip ? `data-tip="${esc(tip)}"` : ''}><span class="row between"><span class="k-label">${esc(label)}</span>${icon ? `<span class="k-ic">${ic(icon, 16)}</span>` : ''}</span><span class="k-value num">${value}</span>${foot ? `<span class="k-foot">${foot}</span>` : ''}</${to ? 'button' : 'div'}>`;
 const journey = (steps, cur, o = {}) => `<div class="journey" role="list">${steps.map((s, i) => { const st = o.bad != null && i === o.bad ? 'bad' : i < cur ? 'done' : i === cur ? 'current' : 'todo'; const lbl = typeof s === 'string' ? s : s.l; return `<div class="j-step ${st}" role="listitem" ${st === 'current' ? 'aria-current="step"' : ''}><span class="j-dot">${st === 'done' ? ic('check', 14) : st === 'bad' ? ic('x', 14) : i + 1}</span><b>${esc(lbl)}</b>${s.s ? `<span>${esc(s.s)}</span>` : ''}</div>`; }).join('')}</div>`;
-const tabs = (id, items, cur) => `<div class="tabs" role="tablist">${items.map(([k, l, n]) => `<button class="tab ${k === cur ? 'active' : ''}" role="tab" aria-selected="${k === cur}" data-act="tab" data-tabs="${id}" data-k="${k}">${esc(l)}${n != null ? `<span class="count">${n}</span>` : ''}</button>`).join('')}</div>`;
+const tabs = (id, items, cur) => { const r = id === 'tab' ? parseRoute() : null; return `<div class="tabs" role="tablist">${items.map(([k, l, n]) => { const at = `class="tab ${k === cur ? 'active' : ''}" role="tab" aria-selected="${k === cur}" data-act="tab" data-tabs="${id}" data-k="${k}"`, inner = `${esc(l)}${n != null ? `<span class="count">${n}</span>` : ''}`; return r ? `<a ${at} href="${esc((PATH_MODE ? '' : '#') + pathOf({ ...r, q: { ...r.q, tab: k } }))}">${inner}</a>` : `<button ${at}>${inner}</button>`; }).join('')}</div>`; };
 const dl = pairs => `<dl class="dl">${pairs.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v ?? '—'}</dd></div>`).join('')}</dl>`;
 const tl = items => items.length ? `<div class="timeline">${items.map(i => `<div class="tl-item"><span class="tl-dot ${i.tone || ''}">${ic(i.ic || 'check', 12)}</span><div><div class="strong small">${i.t}</div>${i.s ? `<div class="small muted">${i.s}</div>` : ''}<div class="xs faint">${i.at || ''}</div></div></div>`).join('')}</div>` : '<p class="muted small">Nothing recorded yet.</p>';
 const cardHead = (title, sub, right = '') => `<div class="card-head"><div><div class="card-title">${title}</div>${sub ? `<div class="card-sub">${sub}</div>` : ''}</div>${right}</div>`;
@@ -2052,9 +2052,118 @@ function saveDB() { clearTimeout(saveT); saveT = setTimeout(() => { try { localS
    ========================================================================== */
 const ACT = {}, VIEWS = {};
 const root = () => $('#root');
-function parseRoute() { const h = location.hash.replace(/^#\/?/, ''); const [p, qs] = h.split('?'); const [name, id, sub] = p.split('/'); const q = {}; new URLSearchParams(qs || '').forEach((v, k) => q[k] = v); return { name: name || '', id: id ? decodeURIComponent(id) : '', sub: sub || '', q }; }
-function go(to) { closeMenu(); if (location.hash === to) render(); else location.hash = to; }
-function setQ(o) { const r = parseRoute(), q = { ...r.q, ...o }; Object.keys(q).forEach(k => (q[k] == null || q[k] === '') && delete q[k]); const qs = new URLSearchParams(q).toString(); history.replaceState(null, '', '#/' + [r.name, r.id, r.sub].filter(Boolean).join('/') + (qs ? '?' + qs : '')); render(); }
+/* ---------- page addresses ----------
+   Every page, tab and record has its own readable address, e.g. /candidates/CAN-12/resume or /settings/people.
+   On a web server it is a real path (the server must send index.html for every path; see vercel.json).
+   Opened as a file, or from a sub-folder, the same address sits after the # instead (index.html#/settings/people).
+   Code inside the app still links with the short form '#/name/id?tab=x'; canon() turns any form into the address,
+   and parseRoute() reads the address back into { name, id, q } for the views. Old #/… links keep working. */
+const PAGES = {
+  home: { path: 'dashboard', label: 'Dashboard' },
+  tasks: { path: 'tasks', label: 'My Tasks' },
+  reqs: { path: 'hiring-requests', label: 'Hiring Requests', rec: 1, tabs: { all: '', approve: 'waiting-for-me', mine: 'my-requests' } },
+  jobs: { path: 'jobs', label: 'Jobs', rec: 1, rtabs: { overview: '', apps: 'applications', publish: 'publishing', team: 'hiring-process', config: 'set-up', activity: 'activity' } },
+  candidates: { path: 'candidates', label: 'Candidates', rec: 1, rtabs: { overview: '', resume: 'resume', apps: 'applications', interviews: 'interviews', activity: 'activity', msgs: 'messages', docs: 'documents' } },
+  pipeline: { path: 'candidates/pipeline', label: 'Pipeline board' },
+  pools: { path: 'candidates/talent-pools', label: 'Talent pools', rec: 1 },
+  interviews: { path: 'interviews', label: 'Interviews', rec: 1, tabs: { upcoming: '', feedback: 'waiting-for-feedback', past: 'past', all: 'all' } },
+  calendar: { path: 'interviews/calendar', label: 'Interview calendar' },
+  feedback: { path: 'interview-feedback', label: 'Interview Feedback' },
+  offers: { path: 'offers', label: 'Offers', rec: 1, tabs: { all: '', approve: 'waiting-for-me', waiting: 'waiting-for-candidate', draft: 'to-send' } },
+  approvals: { path: 'approvals', label: 'Approvals', tabs: { reqs: 'hiring-requests', offers: 'offers', rewards: 'referral-rewards' } },
+  onboarding: { path: 'onboarding', label: 'Onboarding', rec: 1 },
+  referrals: { path: 'referral-management', label: 'Referral Management', tabs: { all: '', review: 'to-review', rewards: 'rewards', challenges: 'challenges', recognition: 'recognition', policy: 'policy' } },
+  recognition: { path: 'recognition', label: 'Recognition', tabs: { me: '', board: 'leaderboards', challenges: 'challenges', fame: 'hall-of-fame' } },
+  openings: { path: 'job-openings', label: 'Job Openings' },
+  refer: { path: 'refer-a-friend', label: 'Refer a Friend' },
+  myrefs: { path: 'my-referrals', label: 'My Referrals' },
+  rewards: { path: 'my-rewards', label: 'My Rewards' },
+  analytics: { path: 'reports', label: 'Reports & Analytics' },
+  plan: { path: 'reports/workforce-plan', label: 'Workforce plan' },
+  ai: { path: 'reports/ask-compass', label: 'Ask Compass' },
+  settings: { path: 'settings', label: 'Settings', tabs: { setup: '', org: 'organisation', users: 'people', roles: 'roles-and-permissions', hiring: 'hiring', referral: 'referral-policy', privacy: 'privacy', audit: 'audit-log', data: 'data-and-features' } },
+  comms: { path: 'settings/email-templates', label: 'Email templates', tabs: { templates: '', log: 'sent-messages' } },
+  automations: { path: 'settings/automations', label: 'Automations' },
+  integrations: { path: 'settings/integrations', label: 'Integrations' },
+  design: { path: 'settings/design-system', label: 'Design system', tabs: { foundations: '', components: 'components', patterns: 'patterns-and-rules' } },
+  careers: { path: 'careers', label: 'Explore Jobs', rec: 1 },
+  my: { path: 'my-applications', label: 'My Applications' },
+  profile: { path: 'my-profile', label: 'My Profile' },
+  cints: { path: 'my-interviews', label: 'My Interviews' },
+  coffers: { path: 'my-offers', label: 'My Offers' },
+  conboard: { path: 'my-onboarding', label: 'My Onboarding' },
+  cdocs: { path: 'my-documents', label: 'My Documents' },
+};
+const PAGE_LIST = Object.entries(PAGES).map(([k, v]) => [k, v, v.path.split('/')]).sort((a, b) => b[2].length - a[2].length);
+const SLUG_LABEL = { resume: 'Résumé', 'set-up': 'Set-up', 'set-up-guide': 'Set-up guide', 'hall-of-fame': 'Hall of Fame' };
+const slugLabel = s => SLUG_LABEL[s] || (s.charAt(0).toUpperCase() + s.slice(1)).replace(/-/g, ' ');
+// a web server gives real paths; a file (or a page inside a sub-folder, like /ATS/index.html) keeps them after the #
+const PATH_MODE = /^https?:$/.test(location.protocol) && !/\.html?$/i.test(location.pathname.replace(/^\/index\.html?$/i, '/'));
+const qstr = q => { const t = new URLSearchParams(q).toString(); return t ? '?' + t : ''; };
+const pubNow = () => PATH_MODE ? location.pathname + location.search : (location.hash.replace(/^#/, '') || '/');
+const replaceUrl = pub => history.replaceState(null, '', PATH_MODE ? pub : '#' + pub);
+function routeOf(pub) {
+  const [p, qs] = String(pub || '/').split('?'), q = {}; new URLSearchParams(qs || '').forEach((v, k) => q[k] = v);
+  const segs = p.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } }), low = segs.map(x => x.toLowerCase());
+  const r = { name: '', id: '', sub: '', q, path: '/' + segs.map(encodeURIComponent).join('/') };
+  if (!segs.length) { r.root = true; return r; }
+  const tabOf = (map, x) => map && x ? Object.keys(map).find(k => map[k] && map[k] === x.toLowerCase()) : undefined;
+  for (const [name, pg, ps] of PAGE_LIST) {
+    if (ps.some((x, i) => low[i] !== x)) continue;
+    const rest = segs.slice(ps.length); r.name = name;
+    if (!rest.length) return r;
+    let t = tabOf(pg.tabs, rest[0]);
+    if (t && rest.length === 1) { r.q.tab = t; return r; }
+    if (pg.rec && !t) { r.id = rest[0]; if (rest.length === 1) return r; t = tabOf(pg.rtabs, rest[1]); if (t && rest.length === 2) { r.q.tab = t; return r; } }
+    r.name = ''; r.missing = true; return r;
+  }
+  // an address from before pages had their own paths, e.g. #/reqs/REQ-4?tab=x
+  if (PAGES[segs[0]] && segs.length <= 2) { r.name = segs[0]; r.id = segs[1] || ''; r.legacy = true; return r; }
+  r.missing = true; return r;
+}
+function pathOf(r) {
+  const pg = PAGES[r.name]; if (r.missing || !pg) return (r.root ? '/' : r.path) + qstr(r.q);
+  const q = { ...r.q }, map = r.id ? pg.rtabs : pg.tabs; let p = '/' + pg.path + (r.id ? '/' + encodeURIComponent(r.id) : '');
+  if (q.tab != null && map && q.tab in map) { if (map[q.tab]) p += '/' + map[q.tab]; delete q.tab; }
+  return p + qstr(q);
+}
+const canon = to => pathOf(routeOf(String(to || '/').replace(/^#/, '')));
+const parseRoute = () => routeOf(pubNow());
+function onRoute() { closeModal(true); closeMenu(); if (DB.session.navOpen) DB.session.navOpen = false; ddClose(); render(); }
+function nav(to, replace) {
+  const pub = canon(to); if (pub === pubNow()) return render();
+  if (PATH_MODE || replace) { history[replace ? 'replaceState' : 'pushState'](null, '', PATH_MODE ? pub : '#' + pub); onRoute(); }
+  else location.hash = pub;                     // the hashchange listener renders
+}
+function go(to) { closeMenu(); nav(to); }
+function setQ(o, push) {
+  const r = parseRoute(), q = { ...r.q, ...o }; Object.keys(q).forEach(k => (q[k] == null || q[k] === '') && delete q[k]);
+  const pub = pathOf({ ...r, q }); if (push && pub !== pubNow()) history.pushState(null, '', PATH_MODE ? pub : '#' + pub); else replaceUrl(pub); render();
+}
+/* after signing in, go back to the page that was asked for, if this role may see it */
+function signInNext(pub) {
+  if (!/^\/sign-in(\?|$)/.test(pub)) return '';
+  const n = new URLSearchParams(pub.split('?')[1] || '').get('next') || ''; if (!n.startsWith('/') || n.startsWith('//')) return '';
+  const r = routeOf(n); return !r.missing && !r.root && VIEWS[r.name] && navIds().includes(r.name) ? pathOf(r) : '';
+}
+/* the browser tab's title: record, tab, page */
+const REC_NAME = {
+  reqs: id => { const x = req(id); return x && scopeReqs().includes(x) ? x.title : ''; },
+  jobs: id => { const x = job(id); return x && scopeJobs().includes(x) ? x.title : ''; },
+  careers: id => { const x = job(id); return x && x.visibility !== 'Internal' && x.status !== 'Draft' ? x.title : ''; },
+  candidates: id => { const x = cand(id); return x && scopeCands().includes(x) ? x.name : ''; },
+  interviews: id => { const x = DB.interviews.find(i => i.id === id), a = x && scopeInts().includes(x) && app(x.appId); return a ? `${cand(a.candId)?.name || ''} · ${x.round}` : ''; },
+  offers: id => { const x = DB.offers.find(o => o.id === id), a = x && scopeOffers().includes(x) && app(x.appId); return a ? `Offer for ${cand(a.candId)?.name || ''}` : ''; },
+  onboarding: id => { const x = DB.joins.find(j => j.id === id), a = x && app(x.appId); return a ? cand(a.candId)?.name || '' : ''; },
+  pools: id => DB.pools.find(x => x.id === id)?.name || '',
+};
+function pageTitle(r) {
+  if (r.missing) return 'Page not found';
+  const pg = PAGES[r.name] || {}, map = r.id ? pg.rtabs : pg.tabs, slug = map && r.q.tab ? map[r.q.tab] : '', mine = navIds().includes(r.name);
+  let rec = ''; if (r.id && mine) try { rec = (REC_NAME[r.name] || (() => ''))(r.id); } catch (e) { rec = ''; }
+  return [rec, slug ? slugLabel(slug) : '', navTitle(r.name)].filter(Boolean).join(' · ');
+}
+const vNotFound = r => `<div class="card">${empty('search', 'Page not found', `There is no page at <b>${esc(r.path)}</b>. The link may be mistyped or out of date.`, `<a class="btn btn-primary" href="#/home">Go to your dashboard</a> <button class="btn" data-act="palette">Search Odyssey</button>`)}</div>`;
 const commit = () => { try { refTrackAll(); } catch (e) { console.error(e); } saveDB(); render(); };
 function applyTheme() { document.documentElement.dataset.theme = 'light'; document.documentElement.style.setProperty('--brand-base', DB.org.brand); }
 
@@ -2083,7 +2192,7 @@ const navPages = () => myNav().flatMap(m => m[3] ? m[3].map(t => [t[0], t[0] ===
 const navIds = () => navPages().map(p => p[0]);
 const modOf = name => myNav().find(m => m[0] === name || (m[3] || []).some(t => t[0] === name));
 const lk = to => navIds().includes(String(to).replace(/^#\//, '').split(/[/?]/)[0]) ? to : '';
-const navTitle = id => navPages().find(p => p[0] === id)?.[1] || 'Odyssey';
+const navTitle = id => navPages().find(p => p[0] === id)?.[1] || PAGES[id]?.label || 'Odyssey';
 const apprCount = () => DB.reqs.filter(x => x.status === 'Pending Approval' && pendingStep(x)?.userId === meId()).length + DB.offers.filter(o => o.status === 'Pending Approval' && pendingOfferStep(o)?.userId === meId()).length;
 const HOME_OF = { staff: '#/home' };
 const SURFACE_ROUTES = {};
@@ -2092,14 +2201,19 @@ let LAST_KEY = '';
 function render() {
   applyTheme();
   const R = root(), ae = document.activeElement, fk = ae?.dataset?.fk, caret = fk ? ae.selectionStart : null;
-  if (!DB.session.role) { R.innerHTML = vWelcome(); document.title = 'Odyssey — Talent journeys, made simple'; return; }
-  const r = parseRoute(), surface = ROLES[role()].surface;
-  const valid = !!VIEWS[r.name];
-  if (!valid) { history.replaceState(null, '', HOME_OF[surface]); return render(); }
-  const key = r.name + '/' + r.id + '/' + r.sub, y = scrollY;
+  if (!DB.session.role) {
+    const pub = pubNow(); if (!/^\/(sign-in)?(\?|$)/.test(pub)) replaceUrl('/sign-in?next=' + encodeURIComponent(pub));
+    R.innerHTML = vWelcome(); document.title = 'Odyssey — Talent journeys, made simple'; return;
+  }
+  const surface = ROLES[role()].surface;
+  if (/^\/sign-in(\?|$)/.test(pubNow())) { replaceUrl(signInNext(pubNow()) || canon(HOME_OF[surface])); return render(); }
+  const r = parseRoute();
+  if (r.root) { replaceUrl(canon(HOME_OF[surface])); return render(); }
+  if (!VIEWS[r.name]) { r.missing = true; r.name = ''; } else { const c = pathOf(r); if (c !== pubNow()) replaceUrl(c); }
+  const key = r.name + '/' + r.id + '/' + r.sub + '/' + (r.missing ? r.path : ''), y = scrollY;
   FID = 0;
   R.innerHTML = staffShell(r);
-  document.title = navTitle(r.name) + ' · Odyssey';
+  document.title = pageTitle(r) + ' · Odyssey';
   if (key !== LAST_KEY) { scrollTo(0, 0); LAST_KEY = key; } else scrollTo(0, y);
   if (fk) { const el = $(`[data-fk="${fk}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret, caret); } catch (e) { } } }
   afterRender(r); cvHydrate();
@@ -2132,7 +2246,7 @@ function staffShell(r) {
     <button class="btn btn-ghost btn-icon" data-act="notifs" aria-label="Notifications${un ? ', ' + un + ' unread' : ''}" data-tip="Notifications" style="position:relative">${ic('bell', 19)}${un ? `<span style="position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--dot);border:2px solid var(--bg)"></span>` : ''}</button>
     <button class="btn btn-ghost hide-sm" data-act="persona-menu" aria-haspopup="menu" aria-label="Your profile and role" style="padding:0 8px 0 4px;height:44px;box-shadow:none">${avatar(name)}<span style="text-align:left;line-height:1.25;max-width:190px;min-width:0"><span class="strong small truncate" style="display:block">${esc(name)}</span><span class="xs faint truncate" style="display:block;font-weight:500">${esc(roleName())}</span></span>${ic('chevD', 14)}</button>
   </header>
-  <main class="page" id="main" tabindex="-1">${sub}${ok ? VIEWS[r.name](r) : vDenied(r)}</main></div></div>`;
+  <main class="page" id="main" tabindex="-1">${sub}${r.missing ? vNotFound(r) : ok ? VIEWS[r.name](r) : vDenied(r)}</main></div></div>`;
 }
 const vDenied = r => `<div class="card">${empty('lock', 'This area is not part of your role', `As <b>${esc(roleName())}</b> you do not have access to “${esc(navTitle(r.name))}”. Odyssey only shows each person what they need for their work. If you think you should see this, ask your HR Admin.`, `<a class="btn btn-primary" href="#/home">Back to home</a> <button class="btn" data-act="persona-menu">Switch role</button>`)}</div>`;
 
@@ -2244,7 +2358,7 @@ Object.assign(ACT, {
 Object.assign(ACT, {
   go: el => go(el.dataset.to), 'toast-go': el => go(el.dataset.to),
   close: () => { const w = topOv(); if (w && w._guard && w._guard()) return; closeModal(); }, scrim: (el, e) => { if (e.target !== el || (el._guard && el._guard())) return; closeModal(); },
-  tab: el => setQ({ [el.dataset.tabs]: el.dataset.k }), setq: el => setQ({ [el.dataset.k]: el.dataset.v }),
+  tab: el => setQ({ [el.dataset.tabs]: el.dataset.k }, el.dataset.tabs === 'tab'), setq: el => setQ({ [el.dataset.k]: el.dataset.v }),
   'nav-toggle': () => { DB.session.navOpen = !DB.session.navOpen; render(); },
   /* Collapse: on a computer the menu is hidden entirely (only "Expand" stays); on a phone it simply closes the drawer. */
   'nav-collapse': () => {
@@ -2253,8 +2367,8 @@ Object.assign(ACT, {
     const b = $('[data-act="nav-expand"]'); if (b) b.focus();
   },
   'nav-expand': () => { DB.session.navHidden = false; saveDB(); render(); const b = $('[data-act="nav-collapse"]'); if (b) b.focus(); },
-  'switch-role': el => { const k = el.dataset.role; closeModal(true); closeMenu(); DB.session.role = k; DB.session.userId = el.dataset.user || ROLES[k].user; DB.session.navOpen = false; audit('Signed in', 'Session', roleName(), ''); saveDB(); LAST_KEY = ''; if (location.hash === '#/home') render(); else location.hash = '#/home'; toast(`You are now ${meName()} · ${ROLES[k].label}`, { type: 'info', solo: true, ms: 2600 }); },
-  signout: () => { closeMenu(); DB.session.role = null; saveDB(); history.replaceState(null, '', '#/'); render(); scrollTo(0, 0); },
+  'switch-role': el => { const k = el.dataset.role; closeModal(true); closeMenu(); DB.session.role = k; DB.session.userId = el.dataset.user || ROLES[k].user; DB.session.navOpen = false; audit('Signed in', 'Session', roleName(), ''); saveDB(); LAST_KEY = ''; { const from = pubNow(); nav(signInNext(from) || '#/home', /^\/(sign-in)?(\?|$)/.test(from)); } toast(`You are now ${meName()} · ${ROLES[k].label}`, { type: 'info', solo: true, ms: 2600 }); },
+  signout: () => { closeMenu(); DB.session.role = null; saveDB(); replaceUrl('/'); render(); scrollTo(0, 0); },
   'persona-menu': el => { const cur = PERSONAS.find(p => p.role === role()), others = cur ? [cur.user, ...cur.alts].filter(id => id !== meId()) : []; openMenu(el, `<div class="menu-label">Switch role</div>${PERSONAS.map(p => `<button class="menu-item" role="menuitem" data-act="switch-role" data-role="${p.role}" data-user="${p.user}">${ic(ROLES[p.role].ic)}<span class="grow">${ROLES[p.role].label}<small>${esc(pName(p.role, p.user))}</small></span>${p.role === role() ? ic('check') : ''}</button>`).join('')}${others.length ? `<hr><div class="menu-label">Other people with the ${ROLES[role()].label} role</div>${others.map(id => `<button class="menu-item" role="menuitem" data-act="switch-role" data-role="${role()}" data-user="${id}">${ic('user')}<span class="grow">${esc(U(id).name)}<small>${esc(U(id).title)}</small></span></button>`).join('')}` : ''}<hr><button class="menu-item" data-act="signout">${ic('swap')}<span>Back to the sign-in page</span></button>`); },
   'quick-new': el => openMenu(el, [can('req.create') && mi('Hiring request', 'req-new', { ic: 'file', sub: 'Ask to hire for a role' }), isAdmin() && mi('Hiring requests in bulk', 'req-bulk', { ic: 'upload', sub: 'Upload many from a spreadsheet' }), can('job.manage') && mi('Jobs in bulk', 'job-bulk', { ic: 'layers', sub: 'From several approved requests' }), can('job.manage') && mi('Job', 'job-new', { ic: 'briefcase', sub: 'From an approved request' }), can('cand.manage') && mi('Candidate', 'cand-new', { ic: 'user', sub: 'Add someone you found' }), can('cand.manage') && mi('Candidates in bulk', 'cand-import', { ic: 'upload', sub: 'Résumé files or an Excel sheet' }), can('int.manage') && mi('Interview', 'int-new', { ic: 'video', sub: 'Book time with a candidate' })].filter(Boolean).join('')),
   rate: el => { const w = el.closest('.rating'); $$('button', w).forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); $('input', w).value = el.dataset.v; w.closest('.field')?.classList.remove('invalid'); },
@@ -2286,6 +2400,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const inner = e.target.closest('input,select,textarea,label,a[href],button'); if (inner && inner !== el && el.contains(inner) && !inner.dataset.act) return;
   if (el === wasAnchor) { e.preventDefault(); return; }
+  if (el.tagName === 'A' && el.getAttribute('href') && (e.ctrlKey || e.metaKey || e.shiftKey)) return;   // open in a new tab or window
   const fn = ACT[el.dataset.act]; if (!fn) return;
   if (!(el.tagName === 'A' && el.getAttribute('href')?.startsWith('#/') && !el.dataset.act)) e.preventDefault();
   const inMenu = el.closest('.menu'); fn(el, e); if (inMenu && MENU && MENU.el === inMenu) closeMenu();
@@ -2308,7 +2423,21 @@ const hideTip = () => { TIP && TIP.remove(); TIP = null; };
 document.addEventListener('mouseover', e => { const el = e.target.closest?.('[data-tip]'); if (el) showTip(el); else hideTip(); });
 document.addEventListener('focusin', e => { const el = e.target.closest?.('[data-tip]'); if (el && el.matches(':focus-visible')) showTip(el); });
 document.addEventListener('focusout', hideTip); document.addEventListener('scroll', hideTip, true);
-window.addEventListener('hashchange', () => { closeModal(true); closeMenu(); if (DB.session.navOpen) DB.session.navOpen = false; render(); });
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]'); if (!a || a.target || a.hasAttribute('download')) return;
+  const h = a.getAttribute('href');
+  if (h === '#main') { e.preventDefault(); $('#main')?.focus(); return; }                    // skip link
+  if (PATH_MODE && /^\/(?!\/)/.test(h)) { e.preventDefault(); closeMenu(); nav(h); }
+});
+window.addEventListener('hashchange', () => {
+  if (!PATH_MODE) { if (!location.hash || location.hash.startsWith('#/')) onRoute(); return; }
+  if (location.hash.startsWith('#/')) nav(location.hash.slice(1), true);          // an old #/… link opened on the web address
+});
+window.addEventListener('popstate', () => { if (PATH_MODE) onRoute(); });
+/* on a web server, every in-app link shows its real address (hover, copy, open in a new tab) */
+function linkFix(n) { const fix = a => a.setAttribute('href', canon(a.getAttribute('href'))); if (n.matches('a[href^="#/"]')) fix(n); n.querySelectorAll('a[href^="#/"]').forEach(fix); }
+if (PATH_MODE) new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && linkFix(n)))).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- command palette ---------- */
 function palItems(q) {
@@ -3654,7 +3783,7 @@ VIEWS.ai = r => {
       <div class="card card-pad"><div class="card-title mb-2">How Compass works here</div><p class="small muted">Compass answers from the sample workspace using simple built-in rules, so you can see how the experience would feel. No data leaves your browser.</p></div></div></div>`;
 };
 function aiAsk(q) { CHAT.push({ me: true, text: q }); const a = aiAnswer(q); CHAT.push(a); audit('Asked Compass AI', 'AI', 'chat', q.slice(0, 80)); saveDB(); CHAT_JUMP = true; render(); const i = $('#ai-in'); i && i.focus(); }
-Object.assign(ACT, { 'ai-ask': el => { if (parseRoute().name !== 'ai') { location.hash = '#/ai'; setTimeout(() => aiAsk(el.dataset.q), 60); } else aiAsk(el.dataset.q); }, 'ai-send': f => { const q = f.elements.q.value.trim(); if (!q) return; aiAsk(q); }, 'ai-clear': () => { CHAT = []; render(); } });
+Object.assign(ACT, { 'ai-ask': el => { if (parseRoute().name !== 'ai') { go('#/ai'); setTimeout(() => aiAsk(el.dataset.q), 60); } else aiAsk(el.dataset.q); }, 'ai-send': f => { const q = f.elements.q.value.trim(); if (!q) return; aiAsk(q); }, 'ai-clear': () => { CHAT = []; render(); } });
 /* ==========================================================================
    AUTOMATIONS · MESSAGES · INTEGRATIONS · SETTINGS · DESIGN SYSTEM
    ========================================================================== */
@@ -5337,6 +5466,10 @@ function ddStart() {
    ========================================================================== */
 loadDB();
 if (!DB.config.caps) DB.config.caps = JSON.parse(JSON.stringify(CAPS));
+if (PATH_MODE) {
+  if (/^\/index\.html?$/i.test(location.pathname)) history.replaceState(null, '', '/' + location.search + location.hash);
+  if (location.hash.startsWith('#/')) history.replaceState(null, '', canon(location.hash.slice(1)));
+}
 render();
 ddStart();
 window.OdysseyApp = { get db() { return DB; }, go, render, version: '1.0' };
