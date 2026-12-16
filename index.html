@@ -727,6 +727,8 @@ button.hbar:hover{background:var(--surface-2)}
 .cv-text{white-space:normal} .cv-text p{margin:0 0 5px} .cv-text ul{margin:2px 0 8px;padding-left:20px} .cv-text li{margin-bottom:2px}
 @media (max-width:820px){.bi-src{grid-template-columns:1fr}.bi-body{grid-template-columns:1fr;padding-left:14px}.bi-head{flex-wrap:wrap}.bi-end{width:100%;padding-left:67px;flex-wrap:wrap}.bi-outlist>div{grid-template-columns:1fr;gap:2px}}
 /* ---------- Dropdowns ---------- */
+.pinv{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)} .pinv-card{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:32px}
+.share-list{max-height:220px;overflow:auto;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)} .field.invalid .share-list{border-color:var(--danger)}
 .dd{display:block;position:relative;min-width:0;max-width:100%}
 .money{position:relative} .money>.money-cur{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none} .money>.input{padding-left:52px;font-variant-numeric:tabular-nums}
 .form-grid .pay-cur>.dd,.form-grid .pay-cur>.select{width:calc(50% - var(--s4) / 2)}
@@ -763,7 +765,7 @@ button.hbar:hover{background:var(--surface-2)}
 .dd-opt[aria-selected="true"] .dd-box{background:var(--brand);border-color:var(--brand);color:#fff}
 .dd-none{padding:14px 10px;text-align:center;font-size:12.5px;color:var(--text-3)}
 .dd-foot{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--border);background:var(--surface-2);font-size:12px;color:var(--text-2)}
-@media (max-width:720px){.dd-btn{font-size:16px}.row.wrap>.dd{flex:1 1 140px;max-width:none!important}.tbl-tools .dd{flex:1;max-width:none}}
+@media (max-width:720px){.dd-btn{font-size:16px}.row.wrap>.dd{flex:1 1 140px;max-width:none!important}.tbl-tools .dd{flex:1 1 140px;max-width:none}}
 /* ---------- Large pop-ups ---------- */
 .modal.full{width:95vw;max-width:1600px;height:95vh;max-height:95vh}
 .modal.wide{width:95vw;max-width:1520px;max-height:95vh}
@@ -1166,7 +1168,7 @@ const SID = STAGES.map(s => s.id);
 const stageLabel = id => DB.config.stages[id]?.label || ({ rejected: 'Not selected', hold: 'On hold', withdrawn: 'Withdrawn' })[id] || id;
 const stageColor = id => CAT[SID.indexOf(id)] || 'var(--text-3)';
 const SOURCES = ['Careers site', 'Employee referral', 'LinkedIn', 'Job portal', 'HR sourced', 'Campus'];
-const srcColor = s => CAT[Math.max(0, SOURCES.indexOf(s)) % 8];
+const srcColor = s => CAT[Math.max(0, SRC_ALL.indexOf(s)) % 8];
 const CAND_STEPS = ['Submitted', 'Reviewed', 'Shortlisted', 'Interview', 'Decision', 'Offer & joining'];
 const candStep = a => ({ applied: 0, screening: 1, shortlist: 2, interview: 3, selected: 4, offered: 5, joined: 5 })[a.stage];
 const REWARD_STEPS = ['Submitted', 'Validated', 'Hired', 'Retention', 'Eligible', 'Approved', 'Payroll', 'Paid'];
@@ -1179,19 +1181,22 @@ const ROLES = {
   manager: { label: 'Manager', user: 'U5', surface: 'staff', ic: 'briefcase', group: 'Hires for their own team', blurb: 'Raises hiring requests, reviews and selects candidates, interviews, approves offers and refers people.' },
   employee: { label: 'Employee', user: 'U7', surface: 'staff', ic: 'user', group: 'Refers friends and interviews', blurb: 'Browses openings, refers friends, tracks rewards and gives feedback on assigned interviews.' },
   candidate: { label: 'Candidate', user: 'CAN-1001', surface: 'staff', ic: 'route', group: 'Applies and follows progress', blurb: 'Applies, attends interviews, answers offers and uploads joining documents.' },
+  // external and invitation-only (recruitment partner PRD, phase 1): agencies and independent recruiters
+  partner: { label: 'Recruitment Partner', user: 'VU-1', surface: 'staff', ic: 'link', group: 'External agency or recruiter', blurb: 'Sees only the jobs shared with their agency, submits candidates and follows their progress.' },
 };
 const STAFF = ['hr', 'manager', 'employee'];
 const CAPS = {
   hr: ['*'],
   manager: ['refer', 'req.create', 'pipe.move', 'int.feedback', 'offer.approve', 'comp.view', 'analytics'],
   employee: ['refer', 'int.feedback'],
+  partner: [],
 };
 const CAP_LABELS = { 'refer': 'Refer friends and track rewards', 'req.create': 'Raise hiring requests', 'req.approve': 'Approve hiring requests and budgets', 'job.manage': 'Create & publish jobs', 'cand.manage': 'Add & edit candidates', 'pipe.move': 'Move candidates between stages', 'pipe.override': 'Record stage exceptions', 'int.manage': 'Schedule interviews', 'int.feedback': 'Submit interview feedback', 'offer.manage': 'Prepare & release offers', 'offer.approve': 'Approve offers', 'comp.view': 'See salary details', 'reward.manage': 'Approve referral payouts', 'ref.review': 'Review referrals', 'analytics': 'View reports', 'export': 'Export data', 'config': 'Configure automations & templates', 'admin': 'Administer the workspace' };
 const role = () => DB.session.role;
 const meId = () => DB.session.userId;
 const capsOf = r => (DB.config.caps || CAPS)[r] || [];
 const can = c => { const l = capsOf(role()); return l.includes('*') || l.includes(c); };
-const U = id => DB.users.find(u => u.id === id) || { id, name: 'Unknown', title: '' };
+const U = id => DB.users.find(u => u.id === id) || vmUser(id) || { id, name: 'Unknown', title: '' };
 const isEmp = () => role() === 'employee';
 const isMgr = () => role() === 'manager';
 const isCand = () => role() === 'candidate';
@@ -1205,7 +1210,7 @@ const hrAdmins = () => DB.users.filter(u => u.role === 'hr' && u.status === 'Act
 /* The HR Admin who should decide. Prefers the named person; when independent approval is required
    (the default) it never returns the person who created the request or prepared the offer. */
 function hrApprover(prefer, exclude) { const ok = u => DB.config.allowSelfApproval || u.id !== exclude, l = hrAdmins(); return (l.find(u => u.id === prefer && ok(u)) || l.find(u => u.id === DB.config.hrApprover && ok(u)) || l.find(ok) || l.find(u => u.id === prefer) || l[0] || { id: prefer || 'U2' }).id; }
-const PERSONAS = [{ role: 'hr', user: 'U3', alts: ['U2', 'U1', 'U4'] }, { role: 'manager', user: 'U5', alts: ['U6', 'U13', 'U9', 'U10'] }, { role: 'employee', user: 'U7', alts: ['U11', 'U8', 'U12', 'U14'] }, { role: 'candidate', user: 'CAN-1001', alts: [] }];
+const PERSONAS = [{ role: 'hr', user: 'U3', alts: ['U2', 'U1', 'U4'] }, { role: 'manager', user: 'U5', alts: ['U6', 'U13', 'U9', 'U10'] }, { role: 'employee', user: 'U7', alts: ['U11', 'U8', 'U12', 'U14'] }, { role: 'candidate', user: 'CAN-1001', alts: [] }, { role: 'partner', user: 'VU-1', alts: ['VU-2', 'VU-4', 'VU-6'] }];
 const pName = (roleKey, id) => roleKey === 'candidate' ? (cand(id)?.name || 'Candidate') : U(id).name;
 const pTitle = (roleKey, id) => roleKey === 'candidate' ? (cand(id)?.title || 'Applicant') : U(id).title;
 const meName = () => isCand() ? (cand(meId())?.name || 'Candidate') : U(meId()).name;
@@ -1382,7 +1387,7 @@ function confirmJoin(jn, v = {}) {
   if (jn.status === 'Joined') return { ok: true, noop: true, msg: 'Joining was already confirmed.' };
   const a = app(jn.appId), j = job(a.jobId), r = req(j.reqId), c = cand(a.candId);
   if (j.filled >= j.vacancies) return { ok: false, msg: `All ${plural(j.vacancies, 'vacancy', 'vacancies')} for ${j.title} are already filled. Raise a new hiring request to add headcount.` };
-  jn.status = 'Joined'; jn.verifiedOn = nowIso(); jn.employeeId = v.employeeId || 'EMP-' + (2400 + DB.joins.length); if (v.joinDate) jn.joinDate = v.joinDate;
+  jn.status = 'Joined'; jn.verifiedOn = nowIso(); jn.verifiedBy = meName(); jn.employeeId = v.employeeId || 'EMP-' + (2400 + DB.joins.length); if (v.joinDate) jn.joinDate = v.joinDate;
   jn.history.push({ at: nowIso(), text: `Joining verified by ${meName()}` });
   j.filled++; if (r) { r.filled++; r.history.push({ at: nowIso(), by: meName(), text: `${c.name} joined · ${r.filled}/${r.vacancies} filled` }); }
   moveApp(a.id, 'joined', { sys: true }); sendMsg('welcome', { appId: a.id });
@@ -1710,6 +1715,9 @@ function tasksFor() {
   DB.interviews.filter(i => i.status === 'Scheduled' && i.panel.includes(me) && dayDiff(i.when) <= 2 && dayDiff(i.when) >= 0).forEach(i => { const a = app(i.appId); push('Medium', 'video', `Interview ${cand(a.candId).name}`, `${i.round} · ${fmtDT(i.when)}`, '#/interviews/' + i.id, i.when, 'Interview'); });
   if (isMgr()) { scopeJobs().filter(j => j.managerId === me && ['Open', 'Draft'].includes(j.status) && shortRounds(j).length).forEach(j => push('Medium', 'users', `Choose interviewers for ${j.title}`, `${shortRounds(j).map(p => p.round).join(', ')} needs more interviewers`, '#/jobs/' + j.id + '?tab=team', null, 'Interview plan')); DB.reqs.filter(x => x.createdBy === me && x.status === 'Returned').forEach(x => push('High', 'undo', `Update and resubmit: ${x.title}`, `Returned with comments`, '#/reqs/' + x.id, null, 'Request')); scopeApps().filter(a => a.status === 'active' && a.stage === 'shortlist').slice(0, 6).forEach(a => push('Medium', 'eye', `Review shortlisted candidate ${cand(a.candId).name}`, job(a.jobId).title, '#/candidates/' + a.candId + '?app=' + a.id, a.stageSince, 'Review')); }
   if (isRec()) {
+    DB.vendors.filter(v => v.status === 'Pending approval').forEach(v => push('High', 'link', `Approve recruitment partner: ${v.name}`, `${v.type} · added by ${U(v.createdBy).name}`, '#/vendors/' + v.id, null, 'Partners'));
+    if (pendingSubs().length) push('High', 'alert', `Review ${plural(pendingSubs().length, 'partner submission')}`, 'Possible duplicates or ownership questions', '#/vreview', null, 'Partners');
+    if (openReqs().length) push('Medium', 'edit', `Handle ${plural(openReqs().length, 'request')} from recruitment partners`, 'Corrections and withdrawals', '#/vreview', null, 'Partners');
     const mine = a => job(a.jobId).recruiterId === me;   // each HR Admin sees the work for the jobs they own
     const act = DB.apps.filter(a => a.status === 'active' && mine(a));
     const fresh = act.filter(a => a.stage === 'applied' && daysSince(a.stageSince) >= DB.config.stages.applied.sla);
@@ -2029,7 +2037,7 @@ function upgradeWorkspace(db) {
   if (db.config.masters) db.config.masters['Candidate sources'] = SOURCES;
   (db.pools || []).forEach(p => { if (!hrAdminsOf(db).some(u => u.id === p.owner)) p.owner = hrAdminsOf(db)[0]?.id || p.owner; });
   // referral recognition and journey tracking
-  ensureDemoHiring(db); ensureGami(db); try { const keep = DB; DB = db; refTrackAll(); DB = keep; } catch (e) { console.error(e); }
+  ensureDemoHiring(db); ensureGami(db); ensureVendors(db); try { const keep = DB; DB = db; refTrackAll(); DB = keep; } catch (e) { console.error(e); }
 }
 function loadDB() {
   try { EMBED = JSON.parse($('#odyssey-embedded-state').textContent); } catch (e) { EMBED = null; }
@@ -2062,7 +2070,7 @@ const PAGES = {
   home: { path: 'dashboard', label: 'Dashboard' },
   tasks: { path: 'tasks', label: 'My Tasks' },
   reqs: { path: 'hiring-requests', label: 'Hiring Requests', rec: 1, tabs: { all: '', approve: 'waiting-for-me', mine: 'my-requests' } },
-  jobs: { path: 'jobs', label: 'Jobs', rec: 1, rtabs: { overview: '', apps: 'applications', publish: 'publishing', team: 'hiring-process', config: 'set-up', activity: 'activity' } },
+  jobs: { path: 'jobs', label: 'Jobs', rec: 1, rtabs: { overview: '', apps: 'applications', publish: 'publishing', partners: 'recruitment-partners', team: 'hiring-process', config: 'set-up', activity: 'activity' } },
   candidates: { path: 'candidates', label: 'Candidates', rec: 1, rtabs: { overview: '', resume: 'resume', apps: 'applications', interviews: 'interviews', activity: 'activity', msgs: 'messages', docs: 'documents' } },
   pipeline: { path: 'candidates/pipeline', label: 'Pipeline board' },
   pools: { path: 'candidates/talent-pools', label: 'Talent pools', rec: 1 },
@@ -2081,7 +2089,7 @@ const PAGES = {
   analytics: { path: 'reports', label: 'Reports & Analytics' },
   plan: { path: 'reports/workforce-plan', label: 'Workforce plan' },
   ai: { path: 'reports/ask-compass', label: 'Ask Compass' },
-  settings: { path: 'settings', label: 'Settings', tabs: { setup: '', org: 'organisation', users: 'people', roles: 'roles-and-permissions', hiring: 'hiring', referral: 'referral-policy', privacy: 'privacy', audit: 'audit-log', data: 'data-and-features' } },
+  settings: { path: 'settings', label: 'Settings', tabs: { setup: '', org: 'organisation', users: 'people', roles: 'roles-and-permissions', hiring: 'hiring', referral: 'referral-policy', privacy: 'privacy', partners: 'recruitment-partners', audit: 'audit-log', data: 'data-and-features' } },
   comms: { path: 'settings/email-templates', label: 'Email templates', tabs: { templates: '', log: 'sent-messages' } },
   automations: { path: 'settings/automations', label: 'Automations' },
   integrations: { path: 'settings/integrations', label: 'Integrations' },
@@ -2093,6 +2101,13 @@ const PAGES = {
   coffers: { path: 'my-offers', label: 'My Offers' },
   conboard: { path: 'my-onboarding', label: 'My Onboarding' },
   cdocs: { path: 'my-documents', label: 'My Documents' },
+  vendors: { path: 'recruitment-partners', label: 'Recruitment Partners', rec: 1, rtabs: { overview: '', users: 'users', jobs: 'assigned-jobs', cands: 'candidates', activity: 'activity' } },
+  vreview: { path: 'recruitment-partners/review-queue', label: 'Review queue', rec: 1 },
+  vreport: { path: 'recruitment-partners/dashboard', label: 'Partner dashboard' },
+  pjobs: { path: 'assigned-jobs', label: 'Assigned Jobs', rec: 1 },
+  pcands: { path: 'my-candidates', label: 'My Candidates', rec: 1 },
+  pnotifs: { path: 'notifications', label: 'Notifications' },
+  pprofile: { path: 'profile', label: 'Profile' },
 };
 const PAGE_LIST = Object.entries(PAGES).map(([k, v]) => [k, v, v.path.split('/')]).sort((a, b) => b[2].length - a[2].length);
 const SLUG_LABEL = { resume: 'Résumé', 'set-up': 'Set-up', 'set-up-guide': 'Set-up guide', 'hall-of-fame': 'Hall of Fame' };
@@ -2164,13 +2179,14 @@ function pageTitle(r) {
   return [rec, slug ? slugLabel(slug) : '', navTitle(r.name)].filter(Boolean).join(' · ');
 }
 const vNotFound = r => `<div class="card">${empty('search', 'Page not found', `There is no page at <b>${esc(r.path)}</b>. The link may be mistyped or out of date.`, `<a class="btn btn-primary" href="#/home">Go to your dashboard</a> <button class="btn" data-act="palette">Search Odyssey</button>`)}</div>`;
-const commit = () => { try { refTrackAll(); } catch (e) { console.error(e); } saveDB(); render(); };
+const commit = () => { try { refTrackAll(); } catch (e) { console.error(e); } try { vendorTrackAll(); } catch (e) { console.error(e); } saveDB(); render(); };
 function applyTheme() { document.documentElement.dataset.theme = 'light'; document.documentElement.style.setProperty('--brand-base', DB.org.brand); }
 
 // [route, label, icon, optional sections shown as tabs inside the module]
 const NAVS = {
   hr: [['home', 'Dashboard', 'home'], ['reqs', 'Hiring Requests', 'file'], ['jobs', 'Jobs', 'briefcase'],
     ['candidates', 'Candidates', 'users', [['candidates', 'All candidates'], ['pipeline', 'Pipeline board'], ['pools', 'Talent pools']]],
+    ['vendors', 'Recruitment Partners', 'link', [['vendors', 'Partners'], ['vreview', 'Review queue'], ['vreport', 'Partner dashboard']]],
     ['interviews', 'Interviews', 'video', [['interviews', 'Interviews'], ['calendar', 'Calendar']]],
     ['offers', 'Offers', 'award'], ['onboarding', 'Onboarding', 'flag'], ['referrals', 'Referral Management', 'gift'], ['approvals', 'Approvals', 'check'], ['tasks', 'My Tasks', 'tasks'],
     ['analytics', 'Reports & Analytics', 'chart', [['analytics', 'Reports'], ['plan', 'Workforce plan'], ['ai', 'Ask Compass']]],
@@ -2186,6 +2202,7 @@ const NAVS = {
     ['interviews', 'Assigned Interviews', 'video'], ['feedback', 'Interview Feedback', 'clipboard'], ['tasks', 'My Tasks', 'tasks']],
   candidate: [['home', 'Dashboard', 'home'], ['careers', 'Explore Jobs', 'search'], ['my', 'My Applications', 'route'], ['profile', 'My Profile', 'user'], ['cints', 'My Interviews', 'video'],
     ['coffers', 'My Offers', 'award'], ['conboard', 'My Onboarding', 'flag'], ['cdocs', 'My Documents', 'file']],
+  partner: [['home', 'Dashboard', 'home'], ['pjobs', 'Assigned Jobs', 'briefcase'], ['pcands', 'My Candidates', 'users'], ['pnotifs', 'Notifications', 'bell'], ['pprofile', 'Profile', 'user']],
 };
 const myNav = () => (NAVS[role()] || []).filter(m => m[0] !== 'analytics' || can('analytics'));
 const navPages = () => myNav().flatMap(m => m[3] ? m[3].map(t => [t[0], t[0] === m[0] ? m[1] : `${m[1]} · ${t[1]}`, m[2]]) : [[m[0], m[1], m[2]]]);
@@ -2201,6 +2218,9 @@ let LAST_KEY = '';
 function render() {
   applyTheme();
   const R = root(), ae = document.activeElement, fk = ae?.dataset?.fk, caret = fk ? ae.selectionStart : null;
+  const inv = /^\/partner-invite\/([^/?#]+)/.exec(pubNow());
+  if (inv) { R.innerHTML = vInvite(decodeURIComponent(inv[1])); document.title = 'Partner invitation · Odyssey'; return; }
+  if (isPartner() && !partnerOk()) { DB.session.role = null; saveDB(); toast('Your partner portal access is no longer active. Ask the HR team if you think this is a mistake.', { type: 'err', ms: 7000 }); return render(); }
   if (!DB.session.role) {
     const pub = pubNow(); if (!/^\/(sign-in)?(\?|$)/.test(pub)) replaceUrl('/sign-in?next=' + encodeURIComponent(pub));
     R.innerHTML = vWelcome(); document.title = 'Odyssey — Talent journeys, made simple'; return;
@@ -2228,10 +2248,10 @@ let KAN_SCROLL = null, CHAT_JUMP = false;
 
 function staffShell(r) {
   const ids = navIds(), ok = ids.includes(r.name), tk = tasksFor().length, ap = ids.includes('approvals') ? apprCount() : 0, un = myNotifs().filter(n => !n.read).length, name = meName(), mod = modOf(r.name);
-  const nav = myNav().map(m => { const on = mod && mod[0] === m[0]; return `<a class="nav-item ${on ? 'active' : ''}" href="#/${m[0]}" ${on ? 'aria-current="page"' : ''} data-nav="${m[0]}">${ic(m[2], 18)}<span>${m[1]}</span>${m[0] === 'tasks' && tk ? `<span class="count hot">${tk}</span>` : m[0] === 'approvals' && ap ? `<span class="count hot">${ap}</span>` : ''}</a>`; }).join('');
+  const nav = myNav().map(m => { const on = mod && mod[0] === m[0]; return `<a class="nav-item ${on ? 'active' : ''}" href="#/${m[0]}" ${on ? 'aria-current="page"' : ''} data-nav="${m[0]}">${ic(m[2], 18)}<span>${m[1]}</span>${m[0] === 'tasks' && tk ? `<span class="count hot">${tk}</span>` : m[0] === 'approvals' && ap ? `<span class="count hot">${ap}</span>` : m[0] === 'vendors' && pendingSubs().length ? `<span class="count hot">${pendingSubs().length}</span>` : ''}</a>`; }).join('');
   const sub = ok && mod && mod[3] && !r.id ? `<nav class="modtabs no-print" aria-label="Sections of ${mod[1]}">${mod[3].map(t => `<a class="${t[0] === r.name ? 'on' : ''}" href="#/${t[0]}" ${t[0] === r.name ? 'aria-current="page"' : ''}>${t[1]}</a>`).join('')}</nav>` : '';
   const hidden = !!DB.session.navHidden;
-  const cta = can('req.create') || can('cand.manage') ? `<button class="btn btn-primary" data-act="quick-new" aria-haspopup="menu" aria-label="Create something new">${ic('plus')}<span class="hide-sm">New</span></button>` : can('refer') ? `<button class="btn btn-primary" data-act="refer" data-job="" aria-label="Refer someone">${ic('send')}<span class="hide-sm">Refer someone</span></button>` : isCand() ? `<a class="btn btn-primary" href="#/careers" aria-label="Explore jobs">${ic('search')}<span class="hide-sm">Explore jobs</span></a>` : '';
+  const cta = can('req.create') || can('cand.manage') ? `<button class="btn btn-primary" data-act="quick-new" aria-haspopup="menu" aria-label="Create something new">${ic('plus')}<span class="hide-sm">New</span></button>` : can('refer') ? `<button class="btn btn-primary" data-act="refer" data-job="" aria-label="Refer someone">${ic('send')}<span class="hide-sm">Refer someone</span></button>` : isPartner() ? `<button class="btn btn-primary" data-act="psub-new" aria-label="Submit a candidate">${ic('upload')}<span class="hide-sm">Submit candidate</span></button>` : isCand() ? `<a class="btn btn-primary" href="#/careers" aria-label="Explore jobs">${ic('search')}<span class="hide-sm">Explore jobs</span></a>` : '';
   return `<div class="app ${hidden ? 'nav-hidden' : ''}">
   <aside class="side ${DB.session.navOpen ? 'open' : ''}" id="side" aria-label="Main navigation"><div class="side-head">${brandMark(false)}<button class="side-collapse" data-act="nav-collapse" aria-label="Collapse navigation" data-tip="Hide menu (Ctrl B)">${ic('panel', 18)}</button></div><nav class="side-scroll">${nav}</nav>
     <div class="side-foot"><button class="me-card" data-act="persona-menu" aria-haspopup="menu" aria-label="Your profile: ${esc(name)}, ${esc(roleName())}">${avatar(name, 'av-sm')}<span class="grow" style="min-width:0"><span class="strong truncate" style="display:block">${esc(name)}</span><small class="truncate">${esc(roleName())}</small></span>${ic('chevU', 14)}</button></div></aside>
@@ -2252,10 +2272,10 @@ const vDenied = r => `<div class="card">${empty('lock', 'This area is not part o
 
 /* ---------- sign-in page ---------- */
 const DEMO_PASS = 'demo1234';
-const DEMO_ACCOUNTS = [{ role: 'hr', user: 'U3', phone: '9800000001' }, { role: 'manager', user: 'U5', phone: '9800000002' }, { role: 'employee', user: 'U7', phone: '9800000003' }, { role: 'candidate', user: 'CAN-1001', phone: '9800000004' }];
+const DEMO_ACCOUNTS = [{ role: 'hr', user: 'U3', phone: '9800000001' }, { role: 'manager', user: 'U5', phone: '9800000002' }, { role: 'employee', user: 'U7', phone: '9800000003' }, { role: 'candidate', user: 'CAN-1001', phone: '9800000004' }, { role: 'partner', user: 'VU-1', phone: '9800000005' }];
 let LG = { m: 'password', email: '', phone: '', pass: '', show: false, sent: null, tries: 0, busy: false };
-const lgAcct = (role, user) => { const p = role === 'candidate' ? cand(user) : DB.users.find(u => u.id === user); return p ? { role, user, name: p.name, email: p.email, off: role !== 'candidate' && p.status !== 'Active' } : null; };
-const lgByEmail = e => { const u = DB.users.find(x => String(x.email).toLowerCase() === e); if (u) return lgAcct(u.role, u.id); const c = DB.cands.find(x => String(x.email).toLowerCase() === e); return c ? lgAcct('candidate', c.id) : null; };
+const lgAcct = (role, user) => { const p = role === 'candidate' ? cand(user) : role === 'partner' ? vmUser(user) : DB.users.find(u => u.id === user); return p ? { role, user, name: p.name, email: p.email, off: role === 'partner' ? !(vmember(user)?.status === 'Active' && vendor(vmember(user).vendorId)?.status === 'Active') : role !== 'candidate' && p.status !== 'Active' } : null; };
+const lgByEmail = e => { const u = DB.users.find(x => String(x.email).toLowerCase() === e); if (u) return lgAcct(u.role, u.id); const pm = (DB.vmembers || []).find(x => normEmail(x.email) === e && ['Active', 'Disabled'].includes(x.status)); if (pm) return lgAcct('partner', pm.id); const c = DB.cands.find(x => String(x.email).toLowerCase() === e); return c ? lgAcct('candidate', c.id) : null; };
 const lgByPhone = p => { const d = DEMO_ACCOUNTS.find(x => x.phone === p); if (d) return lgAcct(d.role, d.user); const c = DB.cands.find(x => normPhone(x.phone) === p); if (c) return lgAcct('candidate', c.id); const u = DB.users.find(x => x.phone && normPhone(x.phone) === p); return u ? lgAcct(u.role, u.id) : null; };
 const lgEmailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const lgDigits = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return d; };
@@ -2297,8 +2317,8 @@ function vWelcome() {
     <div class="w-story"><p class="eyebrow">Applicant tracking, start to finish</p><h1>Every hire,<br><span>one clear journey.</span></h1><p class="tag">Every request, interview and offer in one place, from the first ask to day one.</p>
     <div class="w-steps">${['Request', 'Approve', 'Publish', 'Interview', 'Offer', 'Join'].map((x, i) => `<span><i>${i + 1}</i>${x}</span>`).join('')}</div>${welcomeArt()}</div></section>
   <section class="w-right" id="main"><div class="w-box"><div class="w-head"><div><h2>Who are you today?</h2><p>Pick a role to explore. You can switch any time from your profile menu.</p></div><button class="btn btn-sm" data-act="lg-open">${ic('lock', 14)}Sign in with email or phone</button></div>
-    <div class="w-grid">${PERSONAS.map(card).join('')}</div>
-    <p class="w-note">Any manager or employee can also be asked to join an interview panel.</p></div></section></div>`;
+    <div class="w-grid">${PERSONAS.filter(p => p.role !== 'partner').map(card).join('')}</div>
+    <p class="w-note">Any manager or employee can also be asked to join an interview panel. Recruitment partner? <button class="link-btn" data-act="switch-role" data-role="partner" data-user="VU-1">Open the partner portal as ${esc(pName('partner', 'VU-1'))}</button></p></div></section></div>`;
 }
 const lgDraw = focus => { const c = $('#lg-card'); if (!c) return; c.innerHTML = lgCard(); if (focus) { const i = $('#lg-' + focus, c); i && i.focus({ preventScroll: true }); } };
 const lgWait = (btn, label, then) => { LG.busy = true; btn.disabled = true; btn.innerHTML = `<span class="lg-spin" aria-hidden="true"></span>${label}`; setTimeout(() => { LG.busy = false; if (document.contains(btn) && !DB.session.role) then(); }, 550); };
@@ -2385,7 +2405,7 @@ Object.assign(ACT, {
   'tbl-sel': el => { const s = tstate(el.dataset.t).sel; el.checked ? s.add(el.dataset.id) : s.delete(el.dataset.id); render(); },
   'tbl-selall': el => { const s = tstate(el.dataset.t), t = TREG[el.dataset.t], ps = t.cfg.pageSize || 10; t.rows.slice(s.page * ps, s.page * ps + ps).forEach(r => el.checked ? s.sel.add(r.id) : s.sel.delete(r.id)); render(); },
   'tbl-selnone': el => { tstate(el.dataset.t).sel.clear(); render(); },
-  'file-picked': el => { const l = $('[data-file-label]', el.closest('.filebox')); if (l && el.files[0]) l.textContent = el.files[0].name; el.closest('.field')?.classList.remove('invalid'); if (el.dataset.cvFill) cvFill(el); },
+  'file-picked': el => { const l = $('[data-file-label]', el.closest('.filebox')); if (l && el.files[0]) l.textContent = el.files[0].name; el.closest('.field')?.classList.remove('invalid'); if (el.dataset.cvFill) cvFill(el); if (el.dataset.pcv) pcvPick(el); },
   'cand-to-bulk': el => { const j = el.dataset.job; closeModal(); biOpen(j); },
   notifs: () => { const list = myNotifs().slice(0, 30); openModal({ kind: 'drawer', title: 'Notifications', sub: 'Updates meant for you', body: list.length ? `<div class="list" style="margin:0 -24px">${list.map(n => `<button class="list-item" data-act="notif-open" data-id="${n.id}" data-to="${esc(n.link || '')}"><span class="ic-box ${n.read ? '' : 'brand'}">${ic(n.ic || 'bell', 17)}</span><span class="grow"><span class="${n.read ? 'muted' : 'strong'}" style="display:block">${esc(n.text)}</span><span class="xs faint">${rel(n.at)} · ${fmtT(n.at)}</span></span>${n.read ? '' : '<span style="width:8px;height:8px;border-radius:50%;background:var(--dot)"></span>'}</button>`).join('')}</div>` : empty('bell', 'You are all caught up', 'New updates about your work will appear here.'), foot: list.some(n => !n.read) ? `<button class="btn" data-act="notif-readall">Mark all as read</button>` : '' }); },
   'notif-open': el => { const n = DB.notifs.find(n => n.id === el.dataset.id); if (n) n.read = true; saveDB(); closeModal(); if (el.dataset.to) go(el.dataset.to); else render(); },
@@ -2507,7 +2527,7 @@ function MX(apps) {
   const ttf = joined.map(j => { const a = app(j.appId), r = req(job(a.jobId).reqId), o = DB.offers.find(x => x.id === j.offerId); return r?.approvedOn && o?.respondedOn ? (new Date(o.respondedOn) - new Date(r.approvedOn)) / DAY : null; }).filter(d => d != null && d >= 0);
   return {
     funnel: STAGES.map(s => ({ id: s.id, label: stageLabel(s.id), value: apps.filter(a => reached(a, s.id)).length })),
-    bySource: SOURCES.map(s => ({ label: s, value: apps.filter(a => a.source === s).length, hires: apps.filter(a => a.source === s && a.stage === 'joined').length, color: srcColor(s) })),
+    bySource: SRC_ALL.map(s => ({ label: s, value: apps.filter(a => a.source === s).length, hires: apps.filter(a => a.source === s && a.stage === 'joined').length, color: srcColor(s) })),
     active: apps.filter(a => a.status === 'active' && a.stage !== 'joined').length,
     tth: tth.length ? Math.round(avg(tth)) : null, ttf: ttf.length ? Math.round(avg(ttf)) : null,
     released: released.length, accepted: accepted.length, acceptRate: naPct(accepted.length, released.length),
@@ -3024,6 +3044,7 @@ function vJob(r) {
   if (apps.length) acts.push(`<a class="btn ${j.status === 'Draft' ? '' : 'btn-primary'}" href="#/pipeline?job=${j.id}">${ic('columns')}Open pipeline</a>`);
   const more = [mi('Preview as candidates see it', 'job-preview', { ic: 'eye', d: { id: j.id } })];
   if (mg) { more.push(mi('Edit job', 'job-edit', { ic: 'edit', d: { id: j.id } }), mi('Duplicate as a new draft', 'job-dup', { ic: 'copy', d: { id: j.id }, sub: 'Candidates and approvals are not copied' })); if (j.status === 'Open') more.push(mi('Put on hold', 'job-status', { ic: 'pause', d: { id: j.id, s: 'On Hold' } }), mi('Close job', 'job-status', { ic: 'ban', d: { id: j.id, s: 'Closed' }, danger: 1 })); if (j.status === 'On Hold') more.push(mi('Resume', 'job-status', { ic: 'play', d: { id: j.id, s: 'Open' } })); }
+  if (mg && j.status === 'Open') more.splice(1, 0, mi('Share with recruitment partners', 'share-open', { ic: 'link', d: { id: j.id } }));
   acts.push(`<button class="btn btn-icon" data-act="menu" data-menu="${esc(more.join(''))}" aria-label="More actions" aria-haspopup="menu">${ic('more')}</button>`);
   const left = apps.filter(a => a.status === 'active' && a.stage !== 'joined');
   let body = '';
@@ -3040,10 +3061,11 @@ function vJob(r) {
     <div class="col gap-4"><div class="card card-pad"><div class="row between"><div class="card-title">Referral reward</div>${mg ? `<button class="btn btn-sm" data-act="job-reward" data-id="${j.id}">${ic('edit', 14)}Change</button>` : ''}</div>${j.referralEligible ? `<div class="row wrap gap-3 mt-3"><span class="reward-pill" style="font-size:16px;padding:6px 14px">${ic('gift', 15)}${inr(j.reward)}</span><span class="small muted">per successful hire, paid after ${DB.policy.retentionDays} days of service</span></div>` : '<p class="small muted mt-3">No referral reward for this job.</p>'}<p class="xs faint mt-3">${ic('lock', 11)} Shown only inside the company, to employees on Job Openings. Candidates and job boards never see it.</p></div>
     <div class="card card-pad"><div class="card-title mb-1">Steps candidates go through</div><p class="small muted mb-3">This job uses the company’s standard steps.</p><div class="col gap-2">${STAGES.map((st, i) => `<div class="row"><span class="j-dot" style="width:24px;height:24px">${i + 1}</span><span class="strong">${esc(stageLabel(st.id))}</span><span class="small muted hide-sm">— ${st.hint}</span></div>`).join('')}</div></div></div></div>`;
   if (tab === 'activity') body = `<div class="card card-pad" style="max-width:720px">${tl(j.activity.map(a => ({ t: esc(a.text), at: fmtDT(a.at), ic: 'clock' })))}</div>`;
+  if (tab === 'partners' && mg) body = jobPartnersTab(j);
   return pageHead(`${esc(j.title)} ${jobBadge(j)}`, `${j.id} · ${esc(j.dept)} · ${esc(j.location)} · ${esc(j.mode)}`, acts.join(''), crumb(['Jobs', '#/jobs'], j.id)) +
     (j.status === 'Closed' && left.length && mg ? `<div class="mb-4">${callout(`<b>This job is closed, but ${plural(left.length, 'application')} ${left.length === 1 ? 'is' : 'are'} still open.</b> Let those candidates know so nobody is left waiting. <button class="link-btn" data-act="job-close-rest" data-id="${j.id}">Close the remaining applications…</button>`, 'warn')}</div>` : '') +
     (j.status === 'Draft' ? `<div class="mb-4">${callout('<b>This job is a draft.</b> Check the description, then publish it so people can apply.')}</div>` : '') +
-    (canPlan(j) && shortRounds(j).length && tab !== 'team' ? `<div class="mb-4">${callout(`<b>${shortRounds(j).map(p => esc(p.round)).join(', ')} ${shortRounds(j).length === 1 ? 'needs' : 'need'} more interviewers.</b> <button class="link-btn" data-act="plan-edit" data-id="${j.id}">Choose interviewers</button>`, 'warn')}</div>` : '') + tabs('tab', [['overview', 'Overview'], ['apps', 'Applications', apps.length], mg && ['publish', 'Publishing'], ['team', 'Hiring process'], ['config', 'Set-up'], ['activity', 'Activity']].filter(Boolean), tab) + body;
+    (canPlan(j) && shortRounds(j).length && tab !== 'team' ? `<div class="mb-4">${callout(`<b>${shortRounds(j).map(p => esc(p.round)).join(', ')} ${shortRounds(j).length === 1 ? 'needs' : 'need'} more interviewers.</b> <button class="link-btn" data-act="plan-edit" data-id="${j.id}">Choose interviewers</button>`, 'warn')}</div>` : '') + tabs('tab', [['overview', 'Overview'], ['apps', 'Applications', apps.length], mg && ['publish', 'Publishing'], mg && ['partners', 'Recruitment partners', jAssigns(j.id).filter(x => x.state !== 'revoked').length], ['team', 'Hiring process'], ['config', 'Set-up'], ['activity', 'Activity']].filter(Boolean), tab) + body;
 }
 const jobReady = () => DB.reqs.filter(x => x.status === 'Approved' && !DB.jobs.some(j => j.reqId === x.id));
 /* Creates a job straight from an approved request, with the description drafted from the request. Used by bulk creation. */
@@ -3151,12 +3173,12 @@ VIEWS.pipeline = r => {
   let apps = scopeApps(); if (q.job) apps = apps.filter(a => a.jobId === q.job); if (q.dept) apps = apps.filter(a => job(a.jobId).dept === q.dept); if (q.src) apps = apps.filter(a => a.source === q.src);
   if (q.q) { const s = q.q.toLowerCase(); apps = apps.filter(a => (cand(a.candId).name + ' ' + job(a.jobId).title + ' ' + cand(a.candId).skills.join(' ')).toLowerCase().includes(s)); }
   const head = pageHead('Pipeline', 'Follow every candidate from application to first day. Drag a card to the next step, or use the ⋯ menu on any card.', `<div class="seg" role="group" aria-label="View"><button class="${view === 'board' ? 'on' : ''}" data-act="setq" data-k="view" data-v="board">${ic('columns', 14)}Board</button><button class="${view === 'list' ? 'on' : ''}" data-act="setq" data-k="view" data-v="list">${ic('list', 14)}List</button></div>${can('cand.manage') ? `<button class="btn btn-primary" data-act="cand-new" data-job="${esc(q.job || '')}">${ic('plus')}Add candidate</button>` : ''}`);
-  const bar = `<div class="row wrap mb-4"><select class="select input-sm" style="width:auto;max-width:260px" data-chg="pipe-f" data-k="job" aria-label="Job"><option value="">All open jobs</option>${jobs.map(j => `<option value="${j.id}" ${q.job === j.id ? 'selected' : ''}>${esc(j.title)}</option>`).join('')}</select><select class="select input-sm" style="width:auto" data-chg="pipe-f" data-k="src" aria-label="Source"><option value="">All sources</option>${SOURCES.map(s => `<option ${q.src === s ? 'selected' : ''}>${s}</option>`).join('')}</select>${view === 'board' ? `<div class="input-ic" style="width:220px;max-width:100%">${ic('search')}<input class="input input-sm" type="search" placeholder="Find a candidate…" value="${esc(q.q || '')}" data-inp="pipe-q" data-fk="pipe-q" aria-label="Find a candidate"></div>` : ''}
+  const bar = `<div class="row wrap mb-4"><select class="select input-sm" style="width:auto;max-width:260px" data-chg="pipe-f" data-k="job" aria-label="Job"><option value="">All open jobs</option>${jobs.map(j => `<option value="${j.id}" ${q.job === j.id ? 'selected' : ''}>${esc(j.title)}</option>`).join('')}</select><select class="select input-sm" style="width:auto" data-chg="pipe-f" data-k="src" aria-label="Source"><option value="">All sources</option>${SRC_ALL.map(s => `<option ${q.src === s ? 'selected' : ''}>${s}</option>`).join('')}</select>${view === 'board' ? `<div class="input-ic" style="width:220px;max-width:100%">${ic('search')}<input class="input input-sm" type="search" placeholder="Find a candidate…" value="${esc(q.q || '')}" data-inp="pipe-q" data-fk="pipe-q" aria-label="Find a candidate"></div>` : ''}
     ${q.reached ? `<button class="chip on" data-act="setq" data-k="reached" data-v="">Reached ${esc(stageLabel(q.reached))} ${ic('x', 12)}</button>` : ''}${q.stage ? `<button class="chip on" data-act="setq" data-k="stage" data-v="">Now in ${esc(stageLabel(q.stage))} ${ic('x', 12)}</button>` : ''}${q.dept ? `<button class="chip on" data-act="setq" data-k="dept" data-v="">${esc(q.dept)} ${ic('x', 12)}</button>` : ''}</div>`;
   if (view === 'list') { let rows = apps; if (q.reached) rows = rows.filter(a => reached(a, q.reached)); if (q.stage) rows = rows.filter(a => a.stage === q.stage && a.status === 'active'); return head + bar + appsTable('apps', rows); }
   const act = apps.filter(a => a.status === 'active'), exc = apps.filter(a => a.status !== 'active' && (!q.job ? daysSince(a.closedOn || a.stageSince) < 45 : true)), CAP = 30;
   if (!scopeApps().length) return head + `<div class="card">${empty('columns', 'Your pipeline is empty', 'Candidates appear here as soon as they apply to one of your jobs.')}</div>`;
-  const cols = STAGES.map(s => { const list = act.filter(a => a.stage === s.id).sort((a, b) => new Date(a.stageSince) - new Date(b.stageSince)); return `<section class="kan-col" data-stage="${s.id}" aria-label="${esc(stageLabel(s.id))}, ${list.length} candidates"><div class="kan-head" data-tip="${esc(s.hint)}"><span class="sw" style="background:${stageColor(s.id)}"></span>${esc(stageLabel(s.id))}<span class="n">${list.length}</span></div><div class="kan-list">${list.length ? list.slice(0, CAP).map(a => { const c = cand(a.candId), d = daysSince(a.stageSince), sla = DB.config.stages[s.id].sla, late = sla && d > sla && s.id !== 'joined'; return `<div class="kan-card" draggable="${can('pipe.move')}" data-id="${a.id}" tabindex="0" role="button" data-act="go" data-to="#/candidates/${c.id}?app=${a.id}" aria-label="${esc(c.name)}, ${esc(job(a.jobId).title)}, ${d} days in ${esc(stageLabel(s.id))}"><div class="row between gap-2"><span class="row gap-2" style="min-width:0">${avatar(c.name, 'av-sm')}<b class="truncate">${esc(c.name)}</b></span>${can('pipe.move') ? `<button class="btn btn-ghost btn-icon btn-sm" style="margin:-4px -6px -4px 0" data-act="card-menu" data-id="${a.id}" aria-label="Actions for ${esc(c.name)}" aria-haspopup="menu">${ic('more')}</button>` : ''}</div><div class="xs muted truncate">${esc(q.job ? `${c.title} · ${c.exp} yrs` : job(a.jobId).title)}</div>${appFlags(a) ? `<div class="row wrap gap-1">${appFlags(a)}</div>` : ''}<div class="row between xs faint"><span ${late ? `style="color:var(--warn);font-weight:600" data-tip="Longer than the ${sla}-day target for this step"` : ''}>${late ? ic('clock', 11) + ' ' : ''}${d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days')}</span><span>${esc(a.source)}</span></div></div>`; }).join('') + (list.length > CAP ? `<a class="btn btn-sm btn-ghost" href="#/pipeline?view=list&stage=${s.id}${q.job ? '&job=' + q.job : ''}">See all ${list.length}</a>` : '') : `<div class="kan-empty">${s.id === 'offered' ? 'Arrives here when an offer is released' : s.id === 'joined' ? 'Arrives here on a confirmed first day' : 'No one at this step'}</div>`}</div></section>`; }).join('');
+  const cols = STAGES.map(s => { const list = act.filter(a => a.stage === s.id).sort((a, b) => new Date(a.stageSince) - new Date(b.stageSince)); return `<section class="kan-col" data-stage="${s.id}" aria-label="${esc(stageLabel(s.id))}, ${list.length} candidates"><div class="kan-head" data-tip="${esc(s.hint)}"><span class="sw" style="background:${stageColor(s.id)}"></span>${esc(stageLabel(s.id))}<span class="n">${list.length}</span></div><div class="kan-list">${list.length ? list.slice(0, CAP).map(a => { const c = cand(a.candId), d = daysSince(a.stageSince), sla = DB.config.stages[s.id].sla, late = sla && d > sla && s.id !== 'joined'; return `<div class="kan-card" draggable="${can('pipe.move')}" data-id="${a.id}" tabindex="0" role="button" data-act="go" data-to="#/candidates/${c.id}?app=${a.id}" aria-label="${esc(c.name)}, ${esc(job(a.jobId).title)}, ${d} days in ${esc(stageLabel(s.id))}"><div class="row between gap-2"><span class="row gap-2" style="min-width:0">${avatar(c.name, 'av-sm')}<b class="truncate">${esc(c.name)}</b></span>${can('pipe.move') ? `<button class="btn btn-ghost btn-icon btn-sm" style="margin:-4px -6px -4px 0" data-act="card-menu" data-id="${a.id}" aria-label="Actions for ${esc(c.name)}" aria-haspopup="menu">${ic('more')}</button>` : ''}</div><div class="xs muted truncate">${esc(q.job ? `${c.title} · ${c.exp} yrs` : job(a.jobId).title)}</div>${appFlags(a) ? `<div class="row wrap gap-1">${appFlags(a)}</div>` : ''}<div class="row between xs faint"><span ${late ? `style="color:var(--warn);font-weight:600" data-tip="Longer than the ${sla}-day target for this step"` : ''}>${late ? ic('clock', 11) + ' ' : ''}${d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days')}</span><span>${a.vendorId ? ic('link', 11) + ' ' : ''}${esc(srcText(a))}</span></div></div>`; }).join('') + (list.length > CAP ? `<a class="btn btn-sm btn-ghost" href="#/pipeline?view=list&stage=${s.id}${q.job ? '&job=' + q.job : ''}">See all ${list.length}</a>` : '') : `<div class="kan-empty">${s.id === 'offered' ? 'Arrives here when an offer is released' : s.id === 'joined' ? 'Arrives here on a confirmed first day' : 'No one at this step'}</div>`}</div></section>`; }).join('');
   return head + bar + `<div class="kanban" id="kanban">${cols}</div>
     <div class="row wrap mt-4 small"><span class="muted">Not in the board:</span>${[['hold', 'On hold'], ['rejected', 'Not selected'], ['withdrawn', 'Withdrew']].map(([k, l]) => `<button class="chip" data-act="pipe-exc" data-st="${l === 'Withdrew' ? 'Withdrawn' : l}">${l} <b>${exc.filter(a => a.status === k).length}</b></button>`).join('')}<span class="grow"></span><span class="xs faint hide-sm">${ic('info', 12)} “Offered” and “Joined” fill themselves in from Offers and Onboarding</span></div>`;
 };
@@ -3250,7 +3272,7 @@ function journeyCard(a) {
   const rsub2 = p => Object.assign(rsub(p), { steps: mini(p, roundState(a, p.round)) });
   const ap = (of && of.approvals) || [], docs = jn ? jn.checklist.filter(x => x.by === 'candidate') : [];
   const stages = [
-    ['applied', [S('done', 'Application received', `${fmtD(a.appliedOn)} · ${esc(a.source)}${rf ? ` · referred by ${esc(U(rf.employeeId).name)}` : ''}`)]],
+    ['applied', [S('done', 'Application received', `${fmtD(a.appliedOn)} · ${esc(srcText(a))}${rf ? ` · referred by ${esc(U(rf.employeeId).name)}` : ''}`)]],
     ['screening', [S(reached(a, 'screening') ? 'done' : 'todo', 'Résumé reviewed', h('screening') ? `By ${esc(h('screening').by)} · ${fmtDs(h('screening').at)}` : `${hrN} (HR Admin) reads the résumé and answers`), ...(scr ? [rsub2(scr)] : [])]],
     ['shortlist', [S(reached(a, 'shortlist') ? 'done' : 'todo', 'Shortlisted', h('shortlist') ? `By ${esc(h('shortlist').by)} · ${fmtDs(h('shortlist').at)} · the candidate was emailed` : `Decided by ${esc(ownerLabel(j, proc.shortlistBy))} · the candidate is emailed`)]],
     ['interview', ivr.length ? ivr.map(rsub2) : [S('todo', 'No interview rounds are needed for this job', '')]],
@@ -3279,7 +3301,7 @@ function vCand(r) {
     const rs = pl.map(p => ({ p, s: roundState(a, p.round) })), live = rs.find(x => ['booked', 'overdue', 'feedback'].includes(x.s.st)), todos = rs.filter(x => ['todo', 'noshow'].includes(x.s.st) && !(isScreen(x.p.round) && idx >= 2)), cur = live || (idx <= 3 && a.status === 'active' ? todos[0] : null), nxt = live ? todos[0] : todos[1];
     const ss = scr ? roundState(a, scr.round) : null, n = nextStep(a), more = can('pipe.move') && a.status === 'active' && idx <= 4 ? `<button class="btn btn-icon btn-sm" data-act="menu" aria-label="Other actions for this application" aria-haspopup="menu" data-tip="Other actions" data-menu="${esc(`<div class="menu-label">Move to another step</div>${moveMenu(a)}<hr>${mi('Put on hold', 'app-hold', { ic: 'pause', d: { id: a.id } })}${mi('Candidate withdrew', 'app-withdraw', { ic: 'logout', d: { id: a.id } })}${mi('Not selected', 'app-reject', { ic: 'x', d: { id: a.id }, danger: 1 })}`)}">${ic('more')}</button>` : '';
     const facts = [['calendar', 'Applied', `${fmtD(a.appliedOn)} <span class="faint">· ${rel(a.appliedOn).toLowerCase()}</span>`],
-      ['send', 'Source', `${esc(a.source)}${rf ? ` <span class="faint">· referred by ${esc(U(rf.employeeId).name)}</span>` : ''}`],
+      ['send', 'Source', `${srcHTML(a)}${a.subId && isAdmin() ? ` <span class="faint">· ${a.subId}, ${fmtDT(a.submittedAt)}</span>` : ''}${rf ? ` <span class="faint">· referred by ${esc(U(rf.employeeId).name)}</span>` : ''}${isAdmin() ? ` <button class="link-btn small" data-act="attr-edit" data-id="${a.id}">Change credit</button>` : ''}`],
       ['route', 'Current step', `${esc(stageLabel(a.stage))} <span class="faint">· step ${idx + 1} of ${STAGES.length}</span>`],
       ['video', 'Current round', cur ? `${esc(cur.p.round)} <span class="faint">· ${{ booked: fmtDT(cur.s.i?.when), overdue: 'time has passed', feedback: 'waiting for feedback', todo: 'not scheduled yet', noshow: 'missed, to reschedule' }[cur.s.st]}</span>` : `<span class="faint">${idx >= 4 ? 'Interviews finished' : rs.length && !todos.length ? 'All rounds done' : 'None'}</span>`],
       ['users', 'Sitting with', live ? nm(live.s.i.panel) : '<span class="faint">No interview in progress</span>'],
@@ -3306,7 +3328,7 @@ function vCand(r) {
       ${c.provenance.length > 1 ? `<div class="card card-pad"><div class="card-title mb-3">Where this profile came from</div>${tl(c.provenance.map(p => ({ t: esc(p.source), s: esc(p.by), at: fmtD(p.at), ic: 'pin' })))}</div>` : ''}</div></div>`;
   }
   if (tab === 'resume') body = `<div class="grid split"><div>${resumeDoc(c)}</div><div class="col gap-4">${DB.config.flags.ai ? `<div class="card card-pad"><div class="card-title">${ic('sparkles', 15)} Quick summary</div><ul class="small mt-3" style="padding-left:18px;margin:0"><li>${c.exp} years of experience <span class="faint">(from: work history)</span></li><li>Currently ${esc(c.title)} at ${esc(c.company)} <span class="faint">(from: latest role)</span></li><li>Skills mentioned: ${c.skills.slice(0, 4).map(esc).join(', ')} <span class="faint">(from: skills section)</span></li><li>${esc(c.education)} <span class="faint">(from: education)</span></li></ul><div class="ai-note">${ic('shield', 12)} Written by Compass AI from the résumé. Check the original before relying on it.</div>${mg ? `<button class="btn btn-sm mt-3" data-act="cand-edit" data-id="${c.id}">${ic('edit', 14)}Correct these details</button>` : ''}</div>` : ''}<div class="card card-pad"><div class="card-title mb-3">Original file</div>${c.docs.filter(d => d.type === 'Resume').map(d => `<div class="row mb-2"><span class="ic-box">${ic('file', 17)}</span><span class="grow" style="min-width:0"><span class="truncate small strong" style="display:block">${esc(d.name)}</span><span class="xs faint">${d.size ? fmtKB(d.size) + ' · ' : ''}added ${fmtDs(d.at)}${d.via === 'link' ? ' from a link' : ''}</span></span>${cvDocBtns(d, c.id)}</div>`).join('') || '<p class="small muted">No résumé file was uploaded.</p>'}<button class="btn btn-sm mt-3" data-act="print">${ic('printer', 14)}Print</button></div></div></div>`;
-  if (tab === 'apps') body = `<div class="card"><div class="list">${apps.map(x => `<button class="list-item" data-act="cand-pick-app" data-app="${x.id}"><span class="ic-box brand">${ic('briefcase', 17)}</span><span class="grow"><span class="strong" style="display:block">${esc(job(x.jobId).title)}</span><span class="small muted">${x.id} · applied ${fmtD(x.appliedOn)} · ${esc(x.source)} · HR Admin ${esc(U(x.owner).name)}</span></span>${appStatusBadge(x)}${ic('chevR', 15)}</button>`).join('') || empty('briefcase', 'No applications', 'This person is in your talent pool but has not applied to a job yet.', mg ? `<button class="btn btn-primary" data-act="cand-apply" data-id="${c.id}">Add to a job</button>` : '')}</div></div><p class="small muted mt-3">Each application has its own step, owner and history — a decision on one job never changes another.</p>`;
+  if (tab === 'apps') body = `<div class="card"><div class="list">${apps.map(x => `<button class="list-item" data-act="cand-pick-app" data-app="${x.id}"><span class="ic-box brand">${ic('briefcase', 17)}</span><span class="grow"><span class="strong" style="display:block">${esc(job(x.jobId).title)}</span><span class="small muted">${x.id} · applied ${fmtD(x.appliedOn)} · ${esc(srcText(x))} · HR Admin ${esc(U(x.owner).name)}</span></span>${appStatusBadge(x)}${ic('chevR', 15)}</button>`).join('') || empty('briefcase', 'No applications', 'This person is in your talent pool but has not applied to a job yet.', mg ? `<button class="btn btn-primary" data-act="cand-apply" data-id="${c.id}">Add to a job</button>` : '')}</div></div><p class="small muted mt-3">Each application has its own step, owner and history — a decision on one job never changes another.</p>`;
   if (tab === 'interviews') body = ints.length ? `<div class="col gap-3">${ints.map(i => { const vis = visibleCards(i), av = vis.length ? intAvg({ scorecards: vis }) : null, hidden = i.scorecards.length && !vis.length; return `<a class="card card-pad hover" href="#/interviews/${i.id}" style="color:inherit;text-decoration:none"><div class="row between wrap gap-3"><div class="row gap-3"><span class="ic-box info">${ic('video', 17)}</span><div><div class="strong">${esc(i.round)} <span class="muted" style="font-weight:400">· ${esc(job(app(i.appId).jobId).title)}</span></div><div class="small muted">${fmtDT(i.when)} · ${i.dur} min · ${i.type}</div></div></div><div class="row gap-3"><span class="av-stack">${i.panel.map(p => avatar(U(p).name, 'av-sm')).join('')}</span>${av != null ? `<span class="badge b-brand plain">${av} / 5</span>` : hidden ? `<span class="badge plain" data-tip="You will see others’ feedback after you submit yours">${ic('lock', 11)} Hidden</span>` : ''}${status(intStatus(i))}</div></div></a>`; }).join('')}</div>` : `<div class="card">${empty('video', 'No interviews yet', 'Schedule the first conversation when you are ready.', can('int.manage') && a && a.status === 'active' ? `<button class="btn btn-primary" data-act="int-new" data-app="${a.id}">${ic('plus')}Schedule interview</button>` : '')}</div>`;
   if (tab === 'activity') { const ev = []; apps.forEach(x => { x.history.forEach(h => ev.push({ at: h.at, t: `${h.from ? `${esc(stageLabel(h.from))} → ${esc(stageLabel(h.to))}` : 'Applied'} <span class="muted" style="font-weight:400">· ${esc(job(x.jobId).title)}</span>`, s: `${esc(h.by)}${h.reason ? ' — ' + esc(h.reason) : ''}`, ic: ['rejected', 'withdrawn'].includes(h.to) ? 'x' : h.to === 'hold' ? 'pause' : 'arrowR', tone: ['rejected', 'withdrawn'].includes(h.to) ? 'bad' : h.to === 'joined' ? 'ok' : 'brand' })); }); ints.forEach(i => ev.push({ at: i.when, t: `${esc(i.round)} — ${esc(intStatus(i))}`, s: i.panel.map(p => esc(U(p).name)).join(', '), ic: 'video' })); DB.offers.filter(o => apps.some(x => x.id === o.appId)).forEach(o => o.history.forEach(h => ev.push({ at: h.at, t: esc(h.text), s: esc(h.by), ic: 'award', tone: 'warn' }))); ev.sort((x, y) => new Date(y.at) - new Date(x.at)); body = `<div class="card card-pad" style="max-width:760px">${tl(ev.map(e => ({ ...e, at: fmtDT(e.at) })))}</div>`; }
   if (tab === 'msgs') body = `<div class="row between mb-3"><p class="small muted">Every message sent to this candidate, with delivery status.${c.optOut ? ' <b>This person has asked to receive only essential emails.</b>' : ''}</p>${mg ? `<button class="btn btn-primary" data-act="msg-new" data-cand="${c.id}" data-app="${a ? a.id : ''}">${ic('send')}Send message</button>` : ''}</div>` + (msgs.length ? `<div class="card"><div class="list">${msgs.map(m => `<div class="list-item"><span class="ic-box ${m.status === 'Failed' ? 'danger' : 'brand'}">${ic('mail', 17)}</span><span class="grow"><span class="strong" style="display:block">${esc(m.subject)}</span><span class="small muted">${esc(m.template)} · ${fmtDT(m.at)} · sent by ${esc(m.by)}${m.err ? ' · ' + esc(m.err) : ''}</span></span>${status(m.status)}${m.status === 'Failed' && mg ? `<button class="btn btn-sm" data-act="msg-retry" data-id="${m.id}">${ic('refresh', 14)}Retry</button>` : ''}</div>`).join('')}</div></div>` : `<div class="card">${empty('mail', 'No messages yet', 'Emails to this candidate will be listed here.')}</div>`);
@@ -3738,7 +3760,7 @@ VIEWS.analytics = r => {
   const sel = (k, lbl, opts) => `<select class="select input-sm" style="width:auto;max-width:190px" data-chg="an-f" data-k="${k}" aria-label="${lbl}"><option value="">${lbl}: All</option>${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(q[k] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
   const filtered = q.d || q.rec || q.src || p;
   return pageHead('Reports', 'How hiring is going, where it slows down, and what is working. Every number is counted from the records, so it always matches the lists.', `${can('export') ? `<button class="btn" data-act="an-export">${ic('download')}Export</button>` : ''}<button class="btn" data-act="print">${ic('printer')}Print</button>`) +
-    `<div class="row wrap mb-4 no-print">${sel('p', 'Period', [[30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 6 months']])}${sel('d', 'Team', uniq(scopeJobs().map(j => j.dept)))}${lead ? '' : sel('rec', 'HR Admin', DB.users.filter(u => u.role === 'hr').map(u => [u.id, u.name]))}${sel('src', 'Source', SOURCES)}${filtered ? `<button class="btn btn-ghost btn-sm" data-act="an-clear">${ic('x', 14)}Clear</button>` : ''}<span class="grow"></span><span class="xs faint">Dates in ${esc(DB.org.timezone)} · updated just now</span></div>
+    `<div class="row wrap mb-4 no-print">${sel('p', 'Period', [[30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 6 months']])}${sel('d', 'Team', uniq(scopeJobs().map(j => j.dept)))}${lead ? '' : sel('rec', 'HR Admin', DB.users.filter(u => u.role === 'hr').map(u => [u.id, u.name]))}${sel('src', 'Source', SRC_ALL)}${filtered ? `<button class="btn btn-ghost btn-sm" data-act="an-clear">${ic('x', 14)}Clear</button>` : ''}<span class="grow"></span><span class="xs faint">Dates in ${esc(DB.org.timezone)} · updated just now</span></div>
     <div class="grid g-kpi k6 mb-6">${kpi('Time to hire', m.tth == null ? 'N/A' : m.tth + ' days', 'Apply → accepted offer', 'clock', '', METRIC_DEFS[0][1])}${kpi('Time to fill', m.ttf == null ? 'N/A' : m.ttf + ' days', 'Approval → accepted offer', 'calendar', '', METRIC_DEFS[1][1])}${can('comp.view') || lead ? kpi('Cost per hire', cph == null ? 'N/A' : inr(cph), cph == null ? (filtered && joined.length ? 'Needs an unfiltered view' : 'No joiners in this view') : `${inr(spend)} ÷ ${plural(joined.length, 'joiner')}`, 'wallet', '', METRIC_DEFS[2][1]) : ''}${kpi('Offer acceptance', m.acceptRate, `${m.accepted} of ${m.released} offers`, 'award', '', METRIC_DEFS[3][1])}${kpi('Offer → joining', naPct(outcome.filter(j => j.status === 'Joined').length, outcome.length), `${m.pendingJoin} still to start`, 'flag', '', METRIC_DEFS[4][1])}${kpi('Candidate score', cnps == null ? 'N/A' : (cnps > 0 ? '+' : '') + cnps, `cNPS from ${plural(sv.length, 'response')}`, 'star', '', METRIC_DEFS[10][1])}</div>
     <div class="grid split mb-4"><div class="card">${cardHead('Hiring funnel', 'Applications that reached each step')}<div class="card-body">${m.funnel[0].value ? hbars(m.funnel.map(f => ({ ...f, to: lk('#/pipeline?view=list&reached=' + f.id + (q.d ? '&dept=' + encodeURIComponent(q.d) : '')) })), { conv: true }) : empty('chart', 'No data in this view', 'Widen the filters to see results.')}</div></div>
       <div class="card">${cardHead('Where applications come from', '')}<div class="card-body">${donut(m.bySource.filter(s => s.value), { center: 'applications', label: 'Applications by source' })}</div></div></div>
@@ -3874,7 +3896,8 @@ VIEWS.settings = r => {
   if (tab === 'data') body = `<div class="grid split-even"><div class="card card-pad"><div class="card-title">Features</div><p class="small muted mt-1 mb-4">Switch optional features on when your organisation is ready for them.</p><div class="col gap-4">${[['ai', 'Compass AI', 'Drafting, matching explanations and search. Keep off until your security, privacy and fairness reviews are complete.'], ['careers', 'Public careers site', 'Lets candidates browse and apply online.'], ['selfSchedule', 'Candidate self-scheduling', 'Candidates pick an interview slot themselves. Needs a calendar connection.']].map(f => `<label class="switch" style="align-items:flex-start"><input type="checkbox" data-chg="flag" data-k="${f[0]}" ${c.flags[f[0]] ? 'checked' : ''} ${f[0] === 'selfSchedule' ? 'disabled' : ''}><i style="margin-top:2px"></i><span><span class="strong">${f[1]}</span>${f[0] === 'selfSchedule' ? ' <span class="badge plain">Needs calendar</span>' : ''}<span class="small muted" style="display:block">${f[2]}</span></span></label>`).join('')}</div></div>
     <div class="col gap-4"><div class="card card-pad"><div class="card-title">Take Odyssey with you</div><p class="small muted mt-1">Download Odyssey as a single file you can open on any computer, email to a colleague, or keep as a backup.</p><div class="row wrap mt-4"><button class="btn btn-primary" data-act="export-app" data-d="1">${ic('download')}Download with my data (.html)</button><button class="btn" data-act="export-app" data-d="0">${ic('download')}Download a fresh copy (.html)</button></div></div>
       <div class="card card-pad"><div class="card-title">Workspace data</div><p class="small muted mt-1">Save the workspace as a data file, or load one back in.${SAVE_OK ? '' : ' <b style="color:var(--danger)">Your browser is blocking storage, so changes will not survive a refresh — export to keep them.</b>'}</p><div class="row wrap mt-4"><button class="btn" data-act="export-json">${ic('database')}Export data (.json)</button><label class="btn">${ic('upload')}Import data<input type="file" accept=".json,application/json" hidden data-chg="import-json"></label><button class="btn btn-danger" data-act="reset-db">${ic('refresh')}Reset to sample data</button></div></div></div></div>`;
-  return pageHead('Settings', 'Shape Odyssey around how your organisation hires. No technical help needed.') + tabs('tab', [['setup', 'Set-up guide'], ['org', 'Organisation'], ['users', 'People', DB.users.length], ['roles', 'Roles & permissions'], ['hiring', 'Hiring'], ['referral', 'Referral policy'], ['privacy', 'Privacy'], ['audit', 'Audit log'], ['data', 'Data & features']], tab) + body;
+  if (tab === 'partners') body = partnerSettings();
+  return pageHead('Settings', 'Shape Odyssey around how your organisation hires. No technical help needed.') + tabs('tab', [['setup', 'Set-up guide'], ['org', 'Organisation'], ['users', 'People', DB.users.length], ['roles', 'Roles & permissions'], ['hiring', 'Hiring'], ['referral', 'Referral policy'], ['privacy', 'Privacy'], ['partners', 'Recruitment partners'], ['audit', 'Audit log'], ['data', 'Data & features']], tab) + body;
 };
 
 const cfgList = k => k === 'locations' ? DB.locations : k === 'depts' ? DB.depts : DB.config[k];
@@ -5460,6 +5483,757 @@ function ddStart() {
   // clicking a field's label should land on the designed control, not the hidden one
   document.addEventListener('click', e => { const l = e.target.closest('label'); if (l && !e.target.closest('.dd') && l.control && l.control.classList.contains('dd-native') && l.control.tagName === 'SELECT') { e.preventDefault(); l.control.focus(); } });
 }
+
+/* ==========================================================================
+   RECRUITMENT PARTNERS · Phase 1 core vendor management (PRD v1.0, 16 Dec 2026)
+   Invitation-only portal for agencies and independent recruiters: onboarding and approval, invitations,
+   job sharing, candidate submission with duplicate and ownership checks, source credit, external status,
+   notifications and basic reports. Money (fees, invoices, payouts) is Phase 2 and is not here.
+   Partner people live in DB.vmembers, never in DB.users, so they never appear in internal pickers.
+   ========================================================================== */
+const PSRC = 'Recruitment partner';
+const SRC_ALL = [...SOURCES, PSRC];
+const PDEF = { inviteDays: 7, ownDays: 90, maxMb: 10, types: 'pdf,doc,docx', showReason: false, mgrSeeVendor: false, labels: {} };
+const pcfg = () => { const c = DB.config.partners || (DB.config.partners = JSON.parse(JSON.stringify(PDEF))); for (const k in PDEF) if (c[k] == null) c[k] = JSON.parse(JSON.stringify(PDEF[k])); return c; };
+// vendor-facing status of a submission, worked out from the ATS application (the single source of truth)
+const EXT = [
+  ['review', 'Under review', 'HR is checking a possible duplicate or ownership question'],
+  ['submitted', 'Submitted', 'Received, waiting for a first look'],
+  ['screening', 'In screening', 'Being checked against the must-haves'],
+  ['shortlisted', 'Shortlisted', 'A good fit, to be interviewed'],
+  ['interview', 'Interview in progress', 'Meeting the hiring team'],
+  ['offer', 'Offer in progress', 'Chosen; an offer is being prepared or has been made'],
+  ['awaiting', 'Selected · awaiting joining', 'Offer accepted; joining not yet confirmed'],
+  ['joined', 'Joined', 'HR confirmed the person started work'],
+  ['notselected', 'Not selected', 'The hiring team decided not to go ahead'],
+  ['withdrawn', 'Withdrawn', 'Withdrawn by the candidate or the agency'],
+  ['notproceeding', 'Not proceeding', 'The submission was not taken forward'],
+  ['hold', 'On hold', 'Paused for now']];
+const EXT_TONE = { review: 'warn', submitted: 'info', screening: 'info', shortlisted: 'brand', interview: 'brand', offer: 'lav', awaiting: 'ok', joined: 'ok', notselected: '', withdrawn: '', notproceeding: '', hold: 'warn', draft: '' };
+const extLabel = k => k === 'draft' ? 'Draft' : (pcfg().labels[k] || (EXT.find(x => x[0] === k) || [k, k])[1]);
+const V_TONE = { Draft: '', 'Pending approval': 'warn', Rejected: 'danger', Approved: 'info', Active: 'ok', Suspended: 'danger', Inactive: '' };
+const A_TONE = { Open: 'ok', Scheduled: 'info', Paused: 'warn', Closed: '', Expired: '', Revoked: 'danger' };
+const M_TONE = { Active: 'ok', Invited: 'info', Expired: 'warn', Revoked: 'danger', Disabled: '' };
+const vendor = id => (DB.vendors || []).find(v => v.id === id);
+const vmember = id => (DB.vmembers || []).find(m => m.id === id);
+function vmUser(id) { const m = (DB.vmembers || []).find(x => x.id === id); return m ? { id: m.id, name: m.name, title: vendor(m.vendorId)?.name || PSRC, email: m.email, phone: m.phone, status: m.status === 'Active' ? 'Active' : 'Inactive', role: 'partner' } : null; }
+const isPartner = () => role() === 'partner';
+const myVendor = () => isPartner() ? vendor(vmember(meId())?.vendorId) : null;
+const vMembers = vid => DB.vmembers.filter(m => m.vendorId === vid);
+const vAssigns = vid => DB.vassign.filter(x => x.vendorId === vid);
+const jAssigns = jid => DB.vassign.filter(x => x.jobId === jid);
+const vSubs = vid => DB.vsubs.filter(s => s.vendorId === vid);
+const pendingSubs = () => DB.vsubs.filter(s => s.state === 'Pending review');
+const openReqs = () => DB.vsubs.flatMap(s => (s.requests || []).filter(q => q.status === 'Open').map(q => ({ s, q })));
+const mState = m => m.status === 'Invited' && m.invite && new Date(m.invite.expiresAt) < new Date() ? 'Expired' : m.status;
+const vBadge = v => badge(v.status, V_TONE[v.status] ?? '');
+const normEmail = e => String(e || '').trim().toLowerCase();
+const normPh = p => { const d = String(p || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; };
+const normName = n => String(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const subBy = s => s.onBehalf ? `${U(s.by).name} (HR Admin, on behalf of the agency)` : U(s.by).name;
+const lastAt = s => (s.tl && s.tl.length ? s.tl[s.tl.length - 1].at : null) || s.updatedOn || s.submittedOn || s.createdOn;
+const plink = to => (PATH_MODE ? location.origin : location.href.split('#')[0] + '#') + canon(to);
+const vTouch = (v, text) => { v.lastActivity = nowIso(); if (text) v.history.unshift({ at: nowIso(), by: meName(), text }); };
+
+/* assignment state: job closure overrides everything; then HR's choice; then dates */
+function aState(x) {
+  const j = job(x.jobId);
+  if (x.state === 'revoked') return 'Revoked';
+  if (!j || j.status !== 'Open' || x.state === 'closed') return 'Closed';
+  if (x.state === 'paused') return 'Paused';
+  if (x.start && dayDiff(x.start) > 0) return 'Scheduled';
+  if (x.deadline && dayDiff(x.deadline) < 0) return 'Expired';
+  return 'Open';
+}
+// cap rule: accepted and pending-review submissions count; drafts, declined and withdrawn do not
+const capUsed = x => DB.vsubs.filter(s => s.assignId === x.id && ['Accepted', 'Pending review'].includes(s.state)).length;
+const capLeft = x => x.cap ? Math.max(0, x.cap - capUsed(x)) : null;
+function canSubmit(x) {
+  const v = x && vendor(x.vendorId); if (!x || !v) return 'This job is not assigned to the agency.';
+  if (v.status !== 'Active') return 'The agency’s access is not active.';
+  const st = aState(x);
+  if (st !== 'Open') return { Paused: 'HR has paused new submissions for this job.', Closed: 'This job is closed to new submissions.', Expired: `The submission deadline (${fmtD(x.deadline)}) has passed.`, Scheduled: `Submissions open on ${fmtD(x.start)}.`, Revoked: 'This job is no longer assigned to the agency.' }[st];
+  if (x.cap && capLeft(x) <= 0) return `All ${x.cap} submission places for this job are used.`;
+  return '';
+}
+function extKey(s) {
+  if (s.state === 'Draft') return 'draft';
+  if (s.state === 'Pending review') return 'review';
+  if (s.state === 'Declined') return 'notproceeding';
+  if (s.state === 'Withdrawn') return 'withdrawn';
+  const a = app(s.appId); if (!a) return 'submitted';
+  if (a.vendorId !== s.vendorId) return 'notproceeding';            // HR moved the credit elsewhere
+  const o = offerOf(a.id), jn = joinOf(a.id);
+  if (jn && jn.status === 'Joined') return 'joined';
+  if (a.status === 'rejected') return 'notselected';
+  if (a.status === 'withdrawn') return o && o.status === 'Declined' ? 'notproceeding' : 'withdrawn';
+  if (a.status === 'hold') return 'hold';
+  if (a.stage === 'offered') return o && o.status === 'Accepted' ? 'awaiting' : 'offer';
+  return { applied: 'submitted', screening: 'screening', shortlist: 'shortlisted', interview: 'interview', selected: 'offer', joined: 'awaiting' }[a.stage] || 'submitted';
+}
+const extBadge = s => { const k = extKey(s); return badge(extLabel(k), EXT_TONE[k] || ''); };
+const showVendorName = () => isAdmin() || (isMgr() && pcfg().mgrSeeVendor);
+const srcText = a => a.source + (a.vendorId && showVendorName() ? ' · ' + (vendor(a.vendorId)?.name || '') : '');
+const srcHTML = a => a.vendorId ? `${esc(a.source)}${showVendorName() ? ` <span class="badge b-lav plain">${ic('link', 11)}${esc(vendor(a.vendorId)?.name || '')}</span>` : ''}` : esc(a.source);
+
+/* ---------- messages to partners: in-app for everyone active at the agency, email from editable templates ---------- */
+const TPL_PARTNER = [
+  ['partner_invite', 'Partner invitation', 'You are invited to the {{company}} recruitment partner portal', 'Hi {{partner_name}},\n\n{{company}} has invited you to work with them as a recruitment partner for {{agency}}.\n\nAccept your invitation here. The link works once and expires on {{expiry}}:\n{{link}}\n\nIf you were not expecting this email, you can ignore it.\n\n{{company}} Talent team'],
+  ['partner_job', 'Job shared with a partner', 'New job shared with {{agency}}: {{job_title}}', 'Hi {{partner_name}},\n\n{{company}} has shared {{job_title}} with {{agency}}.{{detail}}\n\nOpen the job and submit candidates here:\n{{link}}\n\n{{company}} Talent team'],
+  ['partner_job_change', 'Partner job update', 'Update on {{job_title}}', 'Hi {{partner_name}},\n\nThere is an update on {{job_title}}: {{detail}}\n\nSee the job here:\n{{link}}\n\n{{company}} Talent team'],
+  ['partner_submission', 'Partner submission received', 'Submission {{submission_id}} received', 'Hi {{partner_name}},\n\nWe received submission {{submission_id}} for {{job_title}} on {{when}}. Current status: {{status}}.\n\nTrack it here:\n{{link}}\n\n{{company}} Talent team'],
+  ['partner_status', 'Partner submission update', 'Update on submission {{submission_id}}', 'Hi {{partner_name}},\n\nSubmission {{submission_id}} for {{job_title}} is now: {{status}}.{{detail}}\n\nSee the details here:\n{{link}}\n\n{{company}} Talent team'],
+  ['partner_access', 'Partner access change', 'Your {{company}} partner portal access has changed', 'Hi {{partner_name}},\n\n{{detail}}\n\nIf you have questions, please contact the {{company}} Talent team.']];
+function partnerMail(key, m, extra = {}, jobId) {
+  if (!m || !m.email) return null;
+  const x = { partner_name: m.name, agency: vendor(m.vendorId)?.name || '', detail: ' ', ...extra }; Object.keys(x).forEach(k => { if (x[k] === '') x[k] = ' '; });
+  return sendMsg(key, { to: m.email, toName: m.name, jobId, extra: x });
+}
+// in-app to every active person at the agency; email too when mail is given
+function vendorTell(vid, text, link, icn, mail) {
+  vMembers(vid).filter(m => m.status === 'Active').forEach(m => { notify(m.id, text, link, icn || 'bell'); if (mail) partnerMail(mail.key, m, mail.extra, mail.jobId); });
+}
+const hrTell = (text, link, icn, also) => { notify('role:hr', text, link, icn || 'link'); if (also && also !== meId()) notify(also, text, link, icn || 'link'); };
+
+/* status changes reach partners automatically after every saved change */
+function vendorTrackAll() {
+  (DB.vsubs || []).forEach(s => {
+    if (s.state === 'Draft') return;
+    const k = extKey(s); s.tl = s.tl || [];
+    if (s.told === k) return;
+    const silent = s.told == null; s.told = k;
+    if (s.tl[s.tl.length - 1]?.k !== k) s.tl.push({ k, at: nowIso() });
+    if (silent) return;
+    const a = app(s.appId), why = ['notselected', 'notproceeding'].includes(k) && pcfg().showReason ? (s.reason || a?.reason || '') : '';
+    vendorTell(s.vendorId, `${s.snap.name} · ${job(s.jobId)?.title}: ${extLabel(k)}`, '#/pcands/' + s.id, 'route', { key: 'partner_status', jobId: s.jobId, extra: { submission_id: s.id, status: extLabel(k), detail: why ? ` Reason: ${why}.` : ' ', link: plink('#/pcands/' + s.id) } });
+  });
+}
+
+/* ---------- duplicate check: same organisation only; never merges people automatically ---------- */
+const CONFLICT = { identity: 'Uncertain identity', 'same-job': 'Already applied for this job', ownership: 'Protected by another partner', competing: 'Competing partner submission', name: 'Name-only match' };
+function detectDup(sn, jobId, vendorId, exceptSub) {
+  const e = normEmail(sn.email), p = normPh(sn.phone), pOk = p.length >= 8;
+  const byE = e ? DB.cands.find(c => normEmail(c.email) === e) : null, byP = pOk ? DB.cands.find(c => normPh(c.phone) === p) : null;
+  const rival = DB.vsubs.find(s => s.id !== exceptSub && s.jobId === jobId && s.state === 'Pending review' && ((e && normEmail(s.snap.email) === e) || (pOk && normPh(s.snap.phone) === p)));
+  if (byE && byP && byE.id !== byP.id) return { type: 'identity', candIds: [byE.id, byP.id], note: 'The email matches one profile and the phone number matches a different one.' };
+  const c = byE || byP;
+  if (c) {
+    const same = DB.apps.find(a => a.candId === c.id && a.jobId === jobId);
+    if (same) return { type: 'same-job', candIds: [c.id], appId: same.id, note: `This person already has an application for this job (${same.id}, ${fmtD(same.appliedOn)}).` };
+    const clash = byE ? (pOk && c.phone && normPh(c.phone) !== p) : (e && c.email && normEmail(c.email) !== e);
+    if (clash) return { type: 'identity', candIds: [c.id], note: byE ? 'The email matches an existing profile, but the phone number is different.' : 'The phone number matches an existing profile, but the email is different.' };
+    const own = c.vendorOwn; if (own && own.vendorId !== vendorId && new Date(own.until) > new Date()) return { type: 'ownership', candIds: [c.id], note: `Another partner first submitted this person on ${fmtD(own.since)}. Their protection window runs until ${fmtD(own.until)}.` };
+    if (rival) return { type: 'competing', candIds: [c.id], subIds: [rival.id], note: 'Another partner submitted the same person for this job, and that submission is still under review.' };
+    return { type: 'match', candIds: [c.id] };
+  }
+  if (rival) return { type: 'competing', candIds: [], subIds: [rival.id], note: 'Another partner submitted the same person for this job, and that submission is still under review.' };
+  const nm = normName(sn.name), byN = nm ? DB.cands.filter(x => normName(x.name) === nm).slice(0, 3) : [];
+  if (byN.length) return { type: 'name', candIds: byN.map(x => x.id), note: 'Same name as an existing profile, but no matching email or phone number.' };
+  return { type: 'new', candIds: [] };
+}
+/* accepted submission → one candidate (new or linked) and one application in the normal pipeline */
+function acceptSub(s, o = {}) {
+  const j = job(s.jobId), v = vendor(s.vendorId), sn = s.snap, by = o.by || 'System';
+  let c = o.candId ? cand(o.candId) : null, a;
+  if (o.credit && s.conflict?.appId) {          // same job: HR gives this partner the credit for the existing application
+    a = app(s.conflict.appId); c = cand(a.candId);
+    setAttribution(a, { source: PSRC, vendorId: v.id, vmemberId: s.by, subId: s.id, submittedAt: s.submittedOn }, o.reason || 'Partner submission accepted');
+  } else {
+    if (!c) { c = createCand({ name: sn.name, email: sn.email || '', phone: sn.phone || '', location: sn.location || '', exp: sn.exp ?? 0, company: sn.company || '', title: sn.title || '', skills: sn.skills || [], notice: sn.notice ?? 30, expectedCtc: sn.expectedCtc ?? null }, PSRC); c.currentCtc = sn.currentCtc ?? null; if (sn.currency && sn.currency !== 'INR') c.currency = sn.currency; c.provenance = [{ at: nowIso(), source: `${PSRC} · ${v.name}`, by: subBy(s) }]; }
+    else c.provenance.push({ at: nowIso(), source: `${PSRC} · ${v.name}`, by: subBy(s) });
+    a = createApp(c.id, j.id, PSRC, { by: `${v.name} · ${subBy(s)}` });
+    Object.assign(a, { vendorId: v.id, vmemberId: s.by, subId: s.id, submittedAt: s.submittedOn, srcOrig: { source: PSRC, vendorId: v.id, at: nowIso() } });
+    if (!c.vendorOwn || new Date(c.vendorOwn.until) < new Date()) { const d = pcfg().ownDays; if (d > 0) c.vendorOwn = { vendorId: v.id, since: nowIso(), until: new Date(Date.now() + d * DAY).toISOString(), appId: a.id }; }
+  }
+  if (sn.resume && !(c.docs || []).some(d => (sn.resume.fileId && d.fileId === sn.resume.fileId))) c.docs.unshift({ name: sn.resume.name, type: 'Resume', at: nowIso(), size: sn.resume.size, via: 'partner', ...(sn.resume.fileId ? { fileId: sn.resume.fileId } : {}) });
+  Object.assign(s, { state: 'Accepted', candId: c.id, appId: a.id, decidedOn: nowIso(), decidedBy: by, updatedOn: nowIso() });
+  return a;
+}
+/* only HR changes the credit; the first source is kept for ever */
+function setAttribution(a, to, reason) {
+  const name = x => x.source + (x.vendorId ? ' · ' + (vendor(x.vendorId)?.name || x.vendorId) : '');
+  const before = name(a), oldV = a.vendorId;
+  if (!a.srcOrig) a.srcOrig = { source: a.source, vendorId: a.vendorId || null, at: a.appliedOn };
+  a.source = to.source; a.vendorId = to.vendorId || null; a.vmemberId = to.vmemberId || null; a.subId = to.vendorId ? (to.subId || null) : null; a.submittedAt = to.vendorId ? (to.submittedAt || a.submittedAt) : null;
+  (a.attrHist = a.attrHist || []).push({ at: nowIso(), by: meName(), from: before, to: name(a), reason });
+  audit('Changed source credit', 'Application', a.id, `${before} → ${name(a)} · ${reason}`);
+  uniq([oldV, a.vendorId].filter(Boolean)).forEach(vid => vendorTell(vid, `HR updated the source credit for a candidate submitted for ${job(a.jobId).title}.`, '#/pcands', 'info'));
+}
+
+/* ---------- sample partners (added once to every workspace) ---------- */
+function ensureVendors(db) {
+  ['vendors', 'vmembers', 'vassign', 'vsubs'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  if (!db.config.partners) db.config.partners = JSON.parse(JSON.stringify(PDEF));
+  let n = 0; TPL_PARTNER.forEach(([key, name, subject, body]) => { if (!db.templates.some(t => t.key === key)) { db.seq.T = (db.seq.T || 0) + 1; db.templates.push({ id: 'T-' + db.seq.T, key, group: 'Recruitment partners', name, subject, body, active: true, v: 1, updatedOn: new Date().toISOString() }); n++; } });
+  if (db.vendorsV) return; db.vendorsV = 1;
+  const keep = DB; DB = db;
+  try {
+    const at = d => dOff(-d), hrId = DEMO_HR, hrName = U(hrId).name;
+    const open = db.jobs.filter(j => j.status === 'Open' && j.visibility !== 'Internal'), pickJ = (re, not = []) => open.find(j => re.test(j.title) && !not.includes(j)) || open.find(j => !not.includes(j));
+    const jData = pickJ(/data engineer/i), jSec = pickJ(/security/i, [jData]), jSales = pickJ(/sales/i, [jData, jSec]), jMkt = pickJ(/marketing|product/i, [jData, jSec, jSales]);
+    if (!jData || !jSec || !jSales || !jMkt) return;
+    const mkV = (name, type, contact, email, phone, city, spec, status, days, extra = {}) => { const v = { id: nid('VND'), type, name, legal: type === 'Agency' ? name + ' Private Limited' : '', contact: { name: contact, email, phone }, city, country: 'India', website: type === 'Agency' ? 'https://' + email.split('@')[1] : '', spec, regNo: '', notes: '', docs: [], status, reason: '', createdBy: hrId, createdOn: at(days), approvedBy: ['Active', 'Approved', 'Suspended'].includes(status) ? hrId : null, approvedOn: ['Active', 'Approved', 'Suspended'].includes(status) ? at(days - 2) : null, lastActivity: at(Math.max(0, days - 10)), history: [{ at: at(days), by: hrName, text: 'Partner added' }], ...extra }; if (v.approvedOn) v.history.unshift({ at: v.approvedOn, by: hrName, text: 'Approved' }); db.vendors.push(v); return v; };
+    const mkM = (v, name, email, phone, mrole, status, days) => { const m = { id: nid('VU'), vendorId: v.id, name, email, phone, role: mrole, status, invite: { hash: status === 'Invited' ? 'seed-' + name : null, sentAt: at(days), expiresAt: dOff(-days + pcfgDays(db)), by: hrId, sends: 1 }, acceptedAt: status === 'Active' ? at(Math.max(0, days - 1)) : null, termsV: status === 'Active' ? db.config.privacy.noticeVersion : null, lastSeen: status === 'Active' ? at(Math.max(0, days - 20)) : null, history: [{ at: at(days), by: hrName, text: 'Invitation sent' }] }; if (m.acceptedAt) m.history.unshift({ at: m.acceptedAt, by: name, text: 'Accepted the invitation' }); db.vmembers.push(m); return m; };
+    const tb = mkV('TalentBridge Search', 'Agency', 'Kavya Nair', 'kavya.nair@talentbridge.example', '+91 98450 11223', 'Bengaluru', ['Engineering', 'Data'], 'Active', 42);
+    const ns = mkV('Northstar Staffing', 'Agency', 'Sameer Joshi', 'sameer.joshi@northstarstaffing.example', '+91 98200 44556', 'Mumbai', ['Sales', 'Marketing'], 'Active', 35);
+    const mi_ = mkV('Meera Iyer Consulting', 'Independent recruiter', 'Meera Iyer', 'meera@meeraiyer.example', '+91 99230 77881', 'Pune', ['Product', 'Marketing', 'Design'], 'Active', 28);
+    mkV('PeopleFirst Partners', 'Agency', 'Rahul Bansal', 'rahul@peoplefirst.example', '+91 98110 90812', 'New Delhi', ['Finance', 'Operations'], 'Pending approval', 3, { history: [{ at: at(2), by: hrName, text: 'Submitted for approval' }, { at: at(3), by: hrName, text: 'Partner added' }] });
+    const qh = mkV('QuickHire Solutions', 'Agency', 'Nikhil Rao', 'nikhil@quickhire.example', '+91 90080 33412', 'Hyderabad', ['Engineering'], 'Suspended', 60, { reason: 'Submissions sent without clear candidate consent. On hold while we review.' });
+    qh.history.unshift({ at: at(6), by: hrName, text: 'Suspended: Submissions sent without clear candidate consent. On hold while we review.' });
+    mkV('Horizon Talent', 'Agency', 'Ishaan Verma', 'ishaan@horizontalent.example', '', 'Chennai', ['Engineering'], 'Draft', 1);
+    const kv = mkM(tb, 'Kavya Nair', 'kavya.nair@talentbridge.example', '+91 98450 11223', 'owner', 'Active', 40), ar = mkM(tb, 'Arjun Mehta', 'arjun.mehta@talentbridge.example', '+91 98450 22334', 'recruiter', 'Active', 30);
+    mkM(tb, 'Rhea Kapoor', 'rhea.kapoor@talentbridge.example', '', 'recruiter', 'Invited', 2);
+    const sj = mkM(ns, 'Sameer Joshi', 'sameer.joshi@northstarstaffing.example', '+91 98200 44556', 'owner', 'Active', 33);
+    mkM(ns, 'Tanya Singh', 'tanya.singh@northstarstaffing.example', '', 'recruiter', 'Invited', 11);
+    const me_ = mkM(mi_, 'Meera Iyer', 'meera@meeraiyer.example', '+91 99230 77881', 'owner', 'Active', 26);
+    mkM(qh, 'Nikhil Rao', 'nikhil@quickhire.example', '+91 90080 33412', 'owner', 'Active', 58);
+    const mkA = (v, j, days, o = {}) => { const x = { id: nid('VA'), jobId: j.id, vendorId: v.id, state: 'open', start: at(days).slice(0, 10), deadline: dOff(o.dl || 21).slice(0, 10), cap: o.cap || null, instructions: o.ins || '', shareSalary: !!o.sal, createdBy: hrId, createdOn: at(days), updatedOn: at(days), reason: o.reason || '', history: [{ at: at(days), by: hrName, text: 'Shared with the agency' }], ...o.x }; db.vassign.push(x); v.history.unshift({ at: at(days), by: hrName, text: `Shared ${j.title}` }); return x; };
+    const a1 = mkA(tb, jData, 20, { cap: 6, dl: 18, ins: 'Strong Spark and Airflow in production please. Hybrid in Pune is a must, 3 days a week.', sal: true });
+    const a2 = mkA(tb, jSec, 12, { dl: 14, ins: 'AWS security depth matters more than certifications. Share notice period clearly.' });
+    mkA(tb, jMkt, 15, { x: { state: 'paused', reason: 'Paused while the hiring manager reviews the current shortlist.' }, ins: 'B2B SaaS background preferred.' });
+    const a4 = mkA(ns, jSales, 18, { cap: 5, dl: 10, ins: 'Mumbai, on-site. Fluent Hindi and English. CRM experience required.', sal: true });
+    const a5 = mkA(ns, jMkt, 14, { dl: 20 });
+    const a6 = mkA(mi_, jMkt, 10, { cap: 3, dl: 25, ins: 'Looking for someone who has launched a product end to end.' });
+    mkA(qh, jData, 40, { x: { state: 'paused', reason: 'Partner suspended' } });
+    const PATH = ['applied', 'screening', 'shortlist', 'interview', 'selected'];
+    const mkS = (x, m, nm, days, stage, o = {}) => {
+      const j = job(x.jobId), v = vendor(x.vendorId), first = nm.split(' ')[0].toLowerCase(), last = nm.split(' ').slice(-1)[0].toLowerCase();
+      const sn = { name: nm, email: o.email || `${first}.${last}@mail.example`, phone: o.phone || '+91 9' + String(800000000 + hash(nm) % 99999999).slice(0, 9), exp: o.exp ?? 4 + hash(nm) % 6, company: o.company || ['Zentrix Labs', 'Brightwave Tech', 'Corvane Systems', 'Ledgerly'][hash(nm) % 4], title: o.title || j.title, location: o.loc || j.location, notice: [30, 60, 15, 90][hash(nm) % 4], skills: (j.skills || []).slice(0, 4), currentCtc: o.cur ?? null, expectedCtc: o.exp2 ?? null, currency: 'INR', notes: o.notes || '', resume: { name: `${nm} - Resume.pdf`, size: 182000 } };
+      const s = { id: nid('SUB'), assignId: x.id, jobId: j.id, vendorId: v.id, by: m.id, onBehalf: false, snap: sn, consent: { v: db.config.privacy.noticeVersion, at: at(days), text: 'The candidate authorised the agency to submit their profile for this role.' }, state: 'Draft', key: 'seed-' + nm, createdOn: at(days + 1), submittedOn: stage === 'draft' ? null : at(days), updatedOn: at(days), requests: [], tl: [], told: null };
+      db.vsubs.push(s); v.lastActivity = at(Math.min(days, 3));
+      if (stage === 'draft') return s;
+      if (stage === 'review') { s.state = 'Pending review'; s.conflict = detectDup(sn, j.id, v.id, s.id); s.tl.push({ k: 'review', at: at(days) }); return s; }
+      const c = { id: nid('CAN'), name: nm, email: sn.email, phone: sn.phone, location: sn.location, exp: sn.exp, company: sn.company, title: sn.title, skills: sn.skills, education: 'B.Tech', notice: sn.notice, expectedCtc: sn.expectedCtc, currentCtc: sn.currentCtc, source: PSRC, tags: [], notes: [], docs: [{ name: sn.resume.name, type: 'Resume', at: at(days) }], consent: { v: db.config.privacy.noticeVersion, at: at(days) }, createdOn: at(days), optOut: false, provenance: [{ at: at(days), source: `${PSRC} · ${v.name}`, by: m.name }], vendorOwn: { vendorId: v.id, since: at(days), until: dOff(-days + 90) } };
+      db.cands.unshift(c);
+      const upto = o.status ? PATH.indexOf(o.at || 'screening') : PATH.indexOf(stage), hist = [], step = Math.max(1, Math.floor(days / (upto + 2)));
+      PATH.slice(0, upto + 1).forEach((st, i) => hist.push({ at: at(days - i * step), from: i ? PATH[i - 1] : null, to: st, by: i ? hrName : `${v.name} · ${m.name}`, reason: '' }));
+      const a = { id: nid('APP'), candId: c.id, jobId: j.id, stage: PATH[upto], status: o.status || 'active', source: PSRC, appliedOn: at(days), stageSince: hist[hist.length - 1].at, history: hist, owner: j.recruiterId, refId: null, answers: {}, reason: o.reason || '', vendorId: v.id, vmemberId: m.id, subId: s.id, submittedAt: at(days), srcOrig: { source: PSRC, vendorId: v.id, at: at(days) } };
+      if (o.status) a.history.push({ at: at(Math.max(0, days - upto * step - 1)), from: a.stage, to: o.status, by: hrName, reason: o.reason || '' });
+      db.apps.unshift(a); c.vendorOwn.appId = a.id;
+      Object.assign(s, { state: 'Accepted', candId: c.id, appId: a.id, decidedOn: at(days), decidedBy: 'System' });
+      const ks = ['submitted', 'screening', 'shortlisted', 'interview', 'offer']; ks.slice(0, upto + 1).forEach((k, i) => s.tl.push({ k, at: hist[i].at }));
+      if (o.status) s.tl.push({ k: o.status === 'rejected' ? 'notselected' : 'withdrawn', at: a.history[a.history.length - 1].at });
+      s.told = extKey(s); return s;
+    };
+    mkS(a1, kv, 'Nikhil Chawla', 9, 'screening', { cur: 24, exp2: 32 });
+    mkS(a1, kv, 'Ritika Sood', 14, 'shortlist', { cur: 26, exp2: 34, notes: 'Led a Spark migration at a fintech. Open to Pune.' });
+    mkS(a1, ar, 'Farhan Qureshi', 17, 'interview', { cur: 29, exp2: 36 });
+    mkS(a2, ar, 'Gaurav Pillai', 4, 'applied', { cur: 30, exp2: 38 });
+    mkS(a2, ar, 'Leela Krishnan', 11, 'screening', { status: 'rejected', at: 'screening', reason: 'Skills gap' });
+    mkS(a2, kv, 'Sneha Pai', 1, 'draft');
+    const dupApp = db.apps.find(a => a.jobId === jData.id && a.source !== PSRC && cand(a.candId)); if (dupApp) { const dc = cand(dupApp.candId); mkS(a1, ar, dc.name, 2, 'review', { email: dc.email, phone: dc.phone }); }
+    mkS(a4, sj, 'Rakesh Yadav', 12, 'interview', { cur: 6, exp2: 8.5 });
+    mkS(a4, sj, 'Pooja Nair', 3, 'applied', { cur: 5, exp2: 7 });
+    mkS(a5, sj, 'Ankita Joshi', 13, 'selected', { cur: 22, exp2: 28 });
+    mkS(a6, me_, 'Kabir Malhotra', 8, 'shortlist', { cur: 21, exp2: 27 });
+    const rit = db.cands.find(c => c.name === 'Ritika Sood'); if (rit) mkS(a6, me_, 'Ritika Sood', 1, 'review', { email: rit.email, phone: rit.phone });
+    [[kv, `${jSec.title} was shared with TalentBridge Search`, '#/pjobs/' + jSec.id, 'briefcase', 12], [kv, `Ritika Sood · ${jData.title}: Shortlisted`, '#/pcands', 'route', 6], [kv, `Farhan Qureshi · ${jData.title}: Interview in progress`, '#/pcands', 'route', 3], [kv, `HR paused submissions for ${jMkt.title}`, '#/pjobs/' + jMkt.id, 'pause', 2]].forEach(([m, text, link, icn, d]) => db.notifs.push({ id: nid('N'), at: at(d), to: m.id, text, link, ic: icn, read: d > 5 }));
+  } catch (e) { console.error(e); } finally { DB = keep; }
+}
+const pcfgDays = db => (db.config.partners || PDEF).inviteDays || 7;
+
+/* ==========================================================================
+   HR · directory, partner page, onboarding and access
+   ========================================================================== */
+VIEWS.vendors = r => {
+  if (r.id) return vVendor(r);
+  const V = DB.vendors, cnt = (...s) => V.filter(v => s.includes(v.status)).length;
+  return pageHead('Recruitment partners', 'Agencies and independent recruiters approved to source candidates for your jobs. They can only sign in by invitation and only see the jobs you share with them.', `<button class="btn btn-primary" data-act="v-new">${ic('plus')}Add partner</button>`) +
+    `<div class="grid g-kpi mb-6">${kpi('Active', cnt('Active'), 'Signed in and working on jobs', 'check')}${kpi('Waiting for approval', cnt('Pending approval'), 'Need an HR Admin decision', 'clock')}${kpi('Approved, not signed in', cnt('Approved'), 'Invitation not yet accepted', 'mail')}${kpi('Suspended or inactive', cnt('Suspended', 'Inactive'), 'No access to the portal', 'ban')}${kpi('Review queue', pendingSubs().length, 'Submissions needing a decision', 'alert', '#/vreview')}</div>` +
+    dataTable('vendors', { rows: V, noun: 'partner', search: v => `${v.name} ${v.contact.name} ${v.contact.email}`, searchPh: 'Search by partner or contact…', sort: { key: 'last', dir: -1 },
+      filters: [{ key: 'st', label: 'Status', get: v => v.status, options: Object.keys(V_TONE) }, { key: 'ty', label: 'Type', get: v => v.type, options: ['Agency', 'Independent recruiter'] }], to: v => '#/vendors/' + v.id,
+      empty: empty('link', 'No recruitment partners yet', 'Add an agency or an independent recruiter, approve them, then invite them to the partner portal.', `<button class="btn btn-primary" data-act="v-new">${ic('plus')}Add partner</button>`),
+      cols: [
+        { key: 'name', label: 'Partner', html: v => `<span class="cell-main">${esc(v.name)}</span><div class="cell-sub">${v.id} · ${esc(v.type)}</div>` },
+        { key: 'contact', label: 'Contact', get: v => v.contact.name, html: v => `${esc(v.contact.name)}<div class="cell-sub">${esc(v.contact.email)}</div>`, csv: v => `${v.contact.name} <${v.contact.email}>` },
+        { key: 'status', label: 'Status', get: v => v.status, html: vBadge },
+        { key: 'jobs', label: 'Open jobs', r: 1, get: v => vAssigns(v.id).filter(x => aState(x) === 'Open').length },
+        { key: 'subs', label: 'Submissions', r: 1, get: v => vSubs(v.id).filter(s => s.state !== 'Draft').length },
+        { key: 'hires', label: 'Joined', r: 1, get: v => vSubs(v.id).filter(s => extKey(s) === 'joined').length },
+        { key: 'last', label: 'Last activity', get: v => v.lastActivity || v.createdOn, html: v => `<span class="small">${rel(v.lastActivity || v.createdOn)}</span>`, csv: v => fmtD(v.lastActivity || v.createdOn) }] });
+};
+function vVendor(r) {
+  const v = vendor(r.id); if (!v) return `<div class="card">${empty('link', 'Partner not found', 'It may have been removed.', `<a class="btn btn-primary" href="#/vendors">All partners</a>`)}</div>`;
+  const tab = r.q.tab || 'overview', mem = vMembers(v.id), asg = vAssigns(v.id), subs = vSubs(v.id), fin = subs.filter(s => s.state !== 'Draft'), d = { id: v.id };
+  const acts = [], more = [];
+  const P = (label, act, icn) => acts.push(`<button class="btn btn-primary" data-act="${act}" data-id="${v.id}">${ic(icn)}${label}</button>`);
+  if (v.status === 'Draft' || v.status === 'Rejected') { P('Submit for approval', 'v-submit', 'send'); more.push(mi('Edit details', 'v-edit', { ic: 'edit', d })); }
+  if (v.status === 'Draft' && !subs.length && !asg.length) more.push(mi('Delete draft', 'v-del', { ic: 'trash', d, danger: 1 }));
+  if (v.status === 'Pending approval') { acts.push(`<button class="btn" data-act="v-reject" data-id="${v.id}">${ic('x')}Reject</button>`); P('Approve', 'v-approve', 'check'); more.push(mi('Edit details', 'v-edit', { ic: 'edit', d })); }
+  if (['Approved', 'Active'].includes(v.status)) { acts.push(`<button class="btn ${v.status === 'Active' ? '' : 'btn-primary'}" data-act="v-invite" data-id="${v.id}">${ic('mail')}Invite a person</button>`); if (v.status === 'Active') { P('Share a job', 'share-pick', 'briefcase'); more.push(mi('Submit a candidate on their behalf', 'psub-new', { ic: 'upload', d: { vendor: v.id } })); } more.push(mi('Edit details', 'v-edit', { ic: 'edit', d }), mi('Suspend', 'v-suspend', { ic: 'pause', d, sub: 'Blocks sign-in and new submissions at once' }), mi('Deactivate', 'v-deact', { ic: 'ban', d, danger: 1, sub: 'Ends the partnership; history is kept' })); }
+  if (v.status === 'Suspended') { P('Reactivate', 'v-react', 'refresh'); more.push(mi('Edit details', 'v-edit', { ic: 'edit', d }), mi('Deactivate', 'v-deact', { ic: 'ban', d, danger: 1 })); }
+  if (v.status === 'Inactive') P('Reactivate', 'v-react', 'refresh');
+  if (more.length) acts.push(`<button class="btn btn-icon" data-act="menu" data-menu="${esc(more.join(''))}" aria-label="More actions" aria-haspopup="menu">${ic('more')}</button>`);
+  const note = { Draft: 'This partner is a draft. Submit it for approval when the details are complete.', 'Pending approval': 'Waiting for an HR Admin to approve or reject. No one can sign in yet.', Rejected: `Rejected${v.reason ? ': ' + esc(v.reason) : ''}. Edit the details and submit again if things change.`, Approved: 'Approved. The partner becomes active as soon as someone accepts an invitation.', Suspended: `Suspended${v.reason ? ': ' + esc(v.reason) : ''}. Nobody at this partner can sign in or submit. Their candidates stay in Odyssey.`, Inactive: `Inactive${v.reason ? ': ' + esc(v.reason) : ''}. Candidate history and source credit are kept.` }[v.status];
+  let body = '';
+  if (tab === 'overview') {
+    const k = fin.map(extKey), acc = fin.filter(s => s.state === 'Accepted');
+    body = `<div class="grid g-kpi mb-4">${kpi('Open jobs', asg.filter(x => aState(x) === 'Open').length, `${asg.length} shared in total`, 'briefcase')}${kpi('Submissions', fin.length, `${acc.length} accepted · ${fin.filter(s => s.state === 'Pending review').length} in review`, 'upload')}${kpi('Shortlisted or later', acc.filter(s => reachedSub(s, 'shortlist')).length, 'Ever reached the shortlist', 'target')}${kpi('Joined', k.filter(x => x === 'joined').length, `Joining conversion ${naPct(k.filter(x => x === 'joined').length, acc.length)}`, 'flag')}</div>
+    <div class="grid split"><div class="card card-pad"><div class="card-title mb-3">Profile</div>${dl([['Type', esc(v.type)], ['Display name', esc(v.name)], ['Legal name', esc(v.legal || '—')], ['Primary contact', `${esc(v.contact.name)}<div class="small muted">${esc(v.contact.email)}${v.contact.phone ? ' · ' + esc(v.contact.phone) : ''}</div>`], ['Location', esc([v.city, v.country].filter(Boolean).join(', ') || '—')], ['Website', v.website ? `<a href="${esc(v.website)}" target="_blank" rel="noopener">${esc(v.website)}</a>` : '—'], ['Specialises in', (v.spec || []).length ? v.spec.map(s => `<span class="chip sm">${esc(s)}</span>`).join(' ') : '—'], ['Registration details', esc(v.regNo || '—')], ['Documents', (v.docs || []).length ? v.docs.map(x => x.fileId ? `<button class="link-btn" data-act="file-open" data-fid="${esc(x.fileId)}">${esc(x.name)}</button>` : esc(x.name)).join(', ') : '—']])}</div>
+    <div class="col gap-4"><div class="card card-pad"><div class="card-title mb-3">Status</div>${dl([['Status', vBadge(v)], ['Added', `${fmtD(v.createdOn)} by ${esc(U(v.createdBy).name)}`], ['Approved', v.approvedOn ? `${fmtD(v.approvedOn)} by ${esc(U(v.approvedBy).name)}` : '—'], ['People with access', `${mem.filter(m => m.status === 'Active').length} of ${mem.length}`], ['Last activity', rel(v.lastActivity || v.createdOn)]])}</div>
+    <div class="card card-pad"><div class="card-title mb-2">Internal notes ${ic('lock', 13)}</div><p class="small ${v.notes ? '' : 'muted'}">${v.notes ? esc(v.notes) : 'No notes. Notes are never shown to the partner.'}</p></div></div></div>`;
+  }
+  if (tab === 'users') body = `<div class="card">${cardHead('People at this partner', 'Each person has their own access. Turning one person off does not affect the rest of the agency, and candidates stay credited to the agency.', ['Approved', 'Active'].includes(v.status) ? `<button class="btn btn-sm" data-act="v-invite" data-id="${v.id}">${ic('plus', 14)}Invite a person</button>` : '')}
+    ${mem.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Person</th><th>Role</th><th>Access</th><th>Invited</th><th>Last signed in</th><th class="r">Actions</th></tr></thead><tbody>${mem.map(m => { const st = mState(m), btn = (l, a, t = '') => `<button class="btn btn-sm ${t}" data-act="${a}" data-id="${m.id}">${l}</button>`; return `<tr><td class="primary">${person(m.name, m.email)}</td><td data-label="Role">${m.role === 'owner' ? 'Agency owner' : 'Recruiter'}</td><td data-label="Access">${badge(st, M_TONE[st] ?? '')}${st === 'Invited' ? `<div class="xs faint">Expires ${fmtD(m.invite.expiresAt)}</div>` : ''}</td><td data-label="Invited">${m.invite?.sentAt ? fmtD(m.invite.sentAt) : '—'}${m.invite?.sends > 1 ? ` <span class="xs faint">· sent ${m.invite.sends} times</span>` : ''}</td><td data-label="Last signed in">${m.lastSeen ? rel(m.lastSeen) : '—'}</td><td class="r"><span class="row gap-1" style="justify-content:flex-end">${['Invited', 'Expired', 'Revoked'].includes(st) && ['Approved', 'Active'].includes(v.status) ? btn('Resend', 'm-resend') : ''}${['Invited', 'Expired'].includes(st) ? btn('Revoke', 'm-revoke') : ''}${st === 'Active' ? btn('Turn off', 'm-disable') : ''}${st === 'Disabled' ? btn('Turn on', 'm-enable') : ''}</span></td></tr>`; }).join('')}</tbody></table></div>` : empty('users', 'Nobody invited yet', v.status === 'Approved' || v.status === 'Active' ? 'Invite the primary contact so they can sign in.' : 'Approve the partner first, then invite people.')}</div>`;
+  if (tab === 'jobs') body = assignTable(asg, { by: 'vendor', vendor: v });
+  if (tab === 'cands') body = dataTable('vsubs-' + v.id, { rows: subs.filter(s => s.state !== 'Draft'), noun: 'submission', search: s => `${s.snap.name} ${job(s.jobId)?.title}`, searchPh: 'Search by name or job…', sort: { key: 'at', dir: -1 }, to: s => s.state === 'Pending review' ? '#/vreview/' + s.id : s.appId ? `#/candidates/${s.candId}?app=${s.appId}` : '',
+    filters: [{ key: 'job', label: 'Job', get: s => job(s.jobId)?.title }, { key: 'st', label: 'Status', get: s => extLabel(extKey(s)) }],
+    empty: empty('users', 'No submissions yet', 'Candidates this partner submits will appear here.'),
+    cols: [{ key: 'name', label: 'Candidate', get: s => s.snap.name, html: s => `<span class="cell-main">${esc(s.snap.name)}</span><div class="cell-sub">${s.id} · by ${esc(subBy(s))}</div>` }, { key: 'job', label: 'Job', get: s => job(s.jobId)?.title }, { key: 'at', label: 'Submitted', get: s => s.submittedOn, html: s => fmtD(s.submittedOn), csv: s => fmtD(s.submittedOn) }, { key: 'state', label: 'Submission', get: s => s.state, html: s => badge(s.state, { Accepted: 'ok', 'Pending review': 'warn', Declined: 'danger' }[s.state] || '') }, { key: 'ext', label: 'Partner sees', get: s => extLabel(extKey(s)), html: extBadge }] });
+  if (tab === 'activity') body = `<div class="card card-pad" style="max-width:760px">${tl(v.history.map(h => ({ t: esc(h.text), s: esc(h.by || ''), at: fmtDT(h.at), ic: 'clock' })))}</div>`;
+  return pageHead(`${esc(v.name)} ${vBadge(v)}`, `${v.id} · ${esc(v.type)}${v.city ? ' · ' + esc(v.city) : ''}`, acts.join(''), crumb(['Recruitment partners', '#/vendors'], v.name)) +
+    (note && v.status !== 'Active' ? `<div class="mb-4">${callout(note, ['Suspended', 'Rejected'].includes(v.status) ? 'warn' : '')}</div>` : '') +
+    tabs('tab', [['overview', 'Overview'], ['users', 'Users', mem.length], ['jobs', 'Assigned jobs', asg.filter(x => x.state !== 'revoked').length], ['cands', 'Candidates', fin.length], ['activity', 'Activity']], tab) + body;
+}
+const reachedSub = (s, st) => { const a = app(s.appId); return !!a && a.vendorId === s.vendorId && (reached(a, st) || (st === 'offered' && !!offerOf(a.id))); };
+
+/* add or edit a partner */
+function vendorForm(v) {
+  const e = v || { type: 'Agency', contact: {}, country: 'India', spec: [] };
+  openModal({ title: v ? `Edit ${esc(v.name)}` : 'Add a recruitment partner', sub: v ? v.id : 'An agency or an independent recruiter. Bank, tax and fee details are not needed now.', size: 'lg', form: 'v-save',
+    body: `<input type="hidden" name="id" value="${esc(e.id || '')}"><div class="form-grid">
+      ${fld({ n: 'type', l: 'Type of partner', t: 'select', opts: ['Agency', 'Independent recruiter'], v: e.type, req: 1 })}${fld({ n: 'name', l: 'Display name', req: 1, v: e.name, ph: 'For example, TalentBridge Search' })}
+      ${fld({ n: 'legal', l: 'Legal name', v: e.legal, opt: 1 })}${fld({ n: 'regNo', l: 'Registration details', v: e.regNo, opt: 1, ph: 'Company or GST registration' })}
+      ${fld({ n: 'cname', l: 'Primary contact name', req: 1, v: e.contact.name })}${fld({ n: 'cemail', l: 'Primary contact email', t: 'email', req: 1, v: e.contact.email, ph: 'name@agency.com', hint: v && ['Approved', 'Active', 'Suspended'].includes(v.status) ? 'Changing this does not move anyone’s access. Invite the new contact from Users.' : '' })}
+      ${fld({ n: 'cphone', l: 'Phone', t: 'tel', v: e.contact.phone, opt: 1, ph: '+91 98000 00000' })}${fld({ n: 'website', l: 'Website', t: 'url', v: e.website, opt: 1, ph: 'https://' })}
+      ${fld({ n: 'city', l: 'City', v: e.city, opt: 1 })}${fld({ n: 'country', l: 'Country', v: e.country, opt: 1 })}
+      ${chipsFld({ n: 'spec', l: 'Specialises in', v: e.spec, full: 1, opt: 1, ph: 'Type an area, like Engineering, and press Enter', suggest: uniq(DB.depts.map(x => x.name)), hint: 'The kinds of roles they recruit for.' })}
+      ${fld({ n: 'notes', l: 'Internal notes', t: 'textarea', rows: 3, v: e.notes, opt: 1, full: 1, hint: 'Only HR Admins see these notes.' })}
+      ${fld({ n: 'doc', l: 'Supporting document', t: 'file', full: 1, opt: 1, accept: '.pdf,.doc,.docx,.png,.jpg', ph: 'For example, a signed agreement or registration certificate' })}
+      ${fld({ n: 'dupOk', l: 'This is a different partner, not a duplicate of the one above', t: 'checkbox', full: 1, cls: 'v-dup' })}</div>`,
+    foot: `<button type="button" class="btn" data-act="close">Cancel</button>${!v || ['Draft', 'Rejected'].includes(v.status) ? `<button type="submit" class="btn" data-mode="draft">Save as draft</button><button type="submit" class="btn btn-primary" data-mode="submit">Submit for approval</button>` : `<button type="submit" class="btn btn-primary" data-mode="save">Save changes</button>`}` });
+  $('.v-dup')?.setAttribute('hidden', '');
+}
+Object.assign(ACT, {
+  'v-new': () => vendorForm(null), 'v-edit': el => vendorForm(vendor(el.dataset.id)),
+  'v-save': async (f, e) => {
+    const mode = e?.submitter?.dataset.mode || 'save', v0 = formVals(f), old = v0.id ? vendor(v0.id) : null;
+    if (mode === 'draft') { $$('.field.invalid', f).forEach(x => x.classList.remove('invalid')); if (!v0.name) { setErr(f, 'name', 'This field is needed'); return showErr(f); } if (v0.cemail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v0.cemail)) { setErr(f, 'cemail', 'Enter a valid email, like name@example.com'); return showErr(f); } }
+    else if (!validate(f)) return;
+    const em = normEmail(v0.cemail), nm = normName(v0.name);
+    const dup = DB.vendors.find(x => x.id !== v0.id && ((em && (normEmail(x.contact.email) === em || vMembers(x.id).some(m => normEmail(m.email) === em))) || normName(x.name) === nm));
+    if (dup && !v0.dupOk) { const box = $('.v-dup', f); box.hidden = false; setErr(f, normName(dup.name) === nm ? 'name' : 'cemail', `${dup.name} (${dup.id}, ${dup.status.toLowerCase()}) already uses this ${normName(dup.name) === nm ? 'name' : 'email'}. Tick the box below if this really is a different partner.`); return showErr(f); }
+    let doc = null; const fi = f.elements.doc; if (fi && fi.files && fi.files[0]) { const file = fi.files[0]; if (file.size > 10 * 1048576) { setErr(f, 'doc', 'Files can be up to 10 MB'); return showErr(f); } const buf = await file.arrayBuffer(); const p = await FILES.put({ name: file.name, mime: file.type || 'application/octet-stream', size: file.size, buf, text: '', kind: (file.name.split('.').pop() || '').toLowerCase(), pages: 0, url: '', at: nowIso() }); doc = { name: file.name, fileId: p.id, at: nowIso() }; }
+    const data = { type: v0.type, name: v0.name, legal: v0.legal, regNo: v0.regNo, contact: { name: v0.cname, email: em, phone: v0.cphone }, website: v0.website, city: v0.city, country: v0.country, spec: v0.spec ? v0.spec.split(',').filter(Boolean) : [], notes: v0.notes };
+    let v = old;
+    if (v) { Object.assign(v, data); vTouch(v, 'Details edited'); audit('Edited recruitment partner', 'Partner', v.id, v.name); }
+    else { v = { id: nid('VND'), ...data, docs: [], status: 'Draft', reason: '', createdBy: meId(), createdOn: nowIso(), approvedBy: null, approvedOn: null, lastActivity: nowIso(), history: [{ at: nowIso(), by: meName(), text: 'Partner added' }] }; DB.vendors.unshift(v); audit('Added recruitment partner', 'Partner', v.id, `${v.name} · ${v.type}`); }
+    if (doc) { v.docs.push(doc); v.history.unshift({ at: nowIso(), by: meName(), text: `Document added: ${doc.name}` }); }
+    if (mode === 'submit') vSubmit(v);
+    closeModal(); commit(); go('#/vendors/' + v.id); toast(mode === 'submit' ? `${v.name} sent for approval` : mode === 'draft' ? `${v.name} saved as a draft` : 'Partner details saved');
+  },
+  'v-submit': el => { const v = vendor(el.dataset.id); if (!v.contact.name || !v.contact.email) { toast('Add the primary contact’s name and email first.', { type: 'err' }); return vendorForm(v); } vSubmit(v); commit(); toast(`${v.name} sent for approval`); },
+  'v-del': el => confirmDlg({ title: 'Delete this draft?', text: 'The draft partner has no jobs or candidates, so nothing else is affected.', confirm: 'Delete draft', tone: 'danger', onYes: () => { const v = vendor(el.dataset.id); DB.vendors = DB.vendors.filter(x => x !== v); audit('Deleted draft partner', 'Partner', v.id, v.name); commit(); go('#/vendors'); toast('Draft deleted'); } }),
+  'v-approve': el => { const v = vendor(el.dataset.id); confirmDlg({ title: `Approve ${v.name}?`, text: 'Approved partners can be invited to the partner portal and given jobs. Nobody can sign in until they accept an invitation.', confirm: 'Approve', extra: `<div class="mt-4">${fld({ n: 'inviteNow', l: `Invite ${esc(v.contact.name)} (${esc(v.contact.email)}) now`, t: 'checkbox', v: 1 })}</div>`, onYes: (_, vals) => {
+    v.status = vMembers(v.id).some(m => m.status === 'Active') ? 'Active' : 'Approved'; v.reason = ''; v.approvedBy = meId(); v.approvedOn = nowIso(); vTouch(v, 'Approved'); audit('Approved recruitment partner', 'Partner', v.id, v.name);
+    let m = null; if (vals.inviteNow && !vMembers(v.id).some(x => normEmail(x.email) === normEmail(v.contact.email) && ['Active', 'Invited'].includes(x.status))) m = inviteMember(v, { name: v.contact.name, email: v.contact.email, phone: v.contact.phone, role: 'owner' });
+    commit(); toast(m ? `${v.name} approved. Invitation sent to ${m.email}` : `${v.name} approved`); } }); },
+  'v-reject': el => { const v = vendor(el.dataset.id); confirmDlg({ title: `Reject ${v.name}?`, text: 'No invitation is sent. The record can be edited and submitted again later.', confirm: 'Reject', tone: 'danger', reason: { label: 'Reason for rejecting' }, onYes: reason => { v.status = 'Rejected'; v.reason = reason; vTouch(v, 'Rejected: ' + reason); audit('Rejected recruitment partner', 'Partner', v.id, `${v.name} · ${reason}`); commit(); toast(`${v.name} rejected`); } }); },
+  'v-suspend': el => vAccess(vendor(el.dataset.id), 'Suspended'), 'v-deact': el => vAccess(vendor(el.dataset.id), 'Inactive'),
+  'v-react': el => { const v = vendor(el.dataset.id); confirmDlg({ title: `Reactivate ${v.name}?`, text: 'People who still have access can sign in again. Jobs that were paused stay paused until you resume them, one by one.', confirm: 'Reactivate', reason: { label: 'Why are you reactivating them?' }, onYes: reason => { v.status = vMembers(v.id).some(m => m.status === 'Active') ? 'Active' : 'Approved'; v.reason = ''; vTouch(v, 'Reactivated: ' + reason); audit('Reactivated recruitment partner', 'Partner', v.id, `${v.name} · ${reason}`); vMembers(v.id).filter(m => m.status === 'Active').forEach(m => { notify(m.id, 'Your partner portal access is active again.', '#/home', 'check'); partnerMail('partner_access', m, { detail: `Your access to the ${DB.org.name} partner portal for ${v.name} is active again. Jobs that were paused stay paused until HR resumes them.` }); }); commit(); toast(`${v.name} reactivated`); } }); },
+  'v-invite': el => { const v = vendor(el.dataset.id); openModal({ title: `Invite someone from ${esc(v.name)}`, sub: `They get a single-use link by email that expires after ${plural(pcfg().inviteDays, 'day')}.`, size: 'sm', form: 'v-invite-go', body: `<input type="hidden" name="id" value="${v.id}"><div class="col gap-4">${fld({ n: 'name', l: 'Full name', req: 1 })}${fld({ n: 'email', l: 'Email', t: 'email', req: 1, ph: 'name@agency.com' })}${fld({ n: 'phone', l: 'Phone', t: 'tel', opt: 1 })}${fld({ n: 'role', l: 'Role', t: 'select', opts: [['recruiter', 'Recruiter'], ['owner', 'Agency owner']], v: vMembers(v.id).length ? 'recruiter' : 'owner' })}</div>`, foot: `<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">${ic('send')}Send invitation</button>` }); },
+  'v-invite-go': f => { if (!validate(f)) return; const v0 = formVals(f), v = vendor(v0.id), em = normEmail(v0.email), ex = vMembers(v.id).find(m => normEmail(m.email) === em); if (ex && ['Active', 'Invited'].includes(mState(ex))) return setErr(f, 'email', `${ex.name} already ${ex.status === 'Active' ? 'has access' : 'has a pending invitation'}`); const m = ex ? reInvite(ex) : inviteMember(v, { name: v0.name, email: em, phone: v0.phone, role: v0.role }); closeModal(); commit(); toast(`Invitation sent to ${m.email}`); },
+  'm-resend': el => { const m = vmember(el.dataset.id); reInvite(m); commit(); toast(`A new invitation was sent to ${m.email}. The old link no longer works.`); },
+  'm-revoke': el => { const m = vmember(el.dataset.id); confirmDlg({ title: 'Revoke this invitation?', text: `The link sent to ${esc(m.email)} stops working straight away.`, confirm: 'Revoke', tone: 'danger', onYes: () => { m.status = 'Revoked'; m.invite.hash = null; m.history.unshift({ at: nowIso(), by: meName(), text: 'Invitation revoked' }); vTouch(vendor(m.vendorId), `Invitation for ${m.name} revoked`); audit('Revoked partner invitation', 'Partner user', m.id, m.email); commit(); toast('Invitation revoked'); } }); },
+  'm-disable': el => { const m = vmember(el.dataset.id); confirmDlg({ title: `Turn off access for ${esc(m.name)}?`, text: 'They are signed out at once and cannot open any page or file. Candidates they submitted stay credited to the agency.', confirm: 'Turn off access', tone: 'danger', reason: { label: 'Reason' }, onYes: reason => { m.status = 'Disabled'; m.history.unshift({ at: nowIso(), by: meName(), text: 'Access turned off: ' + reason }); vTouch(vendor(m.vendorId), `Access turned off for ${m.name}`); audit('Turned off partner access', 'Partner user', m.id, `${m.email} · ${reason}`); partnerMail('partner_access', m, { detail: `Your access to the ${DB.org.name} partner portal has been turned off.` }); commit(); toast('Access turned off'); } }); },
+  'm-enable': el => { const m = vmember(el.dataset.id); m.status = 'Active'; m.history.unshift({ at: nowIso(), by: meName(), text: 'Access turned on' }); vTouch(vendor(m.vendorId), `Access turned on for ${m.name}`); audit('Turned on partner access', 'Partner user', m.id, m.email); partnerMail('partner_access', m, { detail: `Your access to the ${DB.org.name} partner portal is active again.` }); commit(); toast('Access turned on'); },
+});
+function vSubmit(v) { v.status = 'Pending approval'; v.reason = ''; vTouch(v, 'Submitted for approval'); audit('Submitted partner for approval', 'Partner', v.id, v.name); hrTell(`Recruitment partner waiting for approval: ${v.name}`, '#/vendors/' + v.id, 'link'); }
+function vAccess(v, to) {
+  const off = to === 'Suspended';
+  confirmDlg({ title: `${off ? 'Suspend' : 'Deactivate'} ${v.name}?`, text: `${off ? 'Nobody at this partner can sign in or submit until you reactivate them.' : 'The partnership ends. Nobody at this partner can sign in.'} Open jobs are paused for them and do not reopen by themselves. Candidates already submitted, and their source credit, stay exactly as they are.`, confirm: off ? 'Suspend' : 'Deactivate', tone: 'danger', reason: { label: 'Reason (required)' }, onYes: reason => {
+    v.status = to; v.reason = reason; vTouch(v, `${off ? 'Suspended' : 'Deactivated'}: ${reason}`); audit(off ? 'Suspended recruitment partner' : 'Deactivated recruitment partner', 'Partner', v.id, `${v.name} · ${reason}`);
+    vAssigns(v.id).filter(x => x.state === 'open').forEach(x => { x.state = 'paused'; x.reason = off ? 'Partner suspended' : 'Partner deactivated'; x.history.push({ at: nowIso(), by: meName(), text: `Paused: partner ${off ? 'suspended' : 'deactivated'}` }); });
+    vMembers(v.id).filter(m => m.status === 'Active').forEach(m => partnerMail('partner_access', m, { detail: `Your access to the ${DB.org.name} partner portal has been ${off ? 'suspended' : 'ended'}. Candidates you submitted stay on record.` }));
+    commit(); toast(`${v.name} ${off ? 'suspended' : 'deactivated'}. Access was removed straight away.`); } });
+}
+const newToken = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 30); };
+const tokHash = t => 'h' + hash(t).toString(36) + hash([...t].reverse().join('') + 'odyssey').toString(36);
+function sendInvite(m) {
+  const t = newToken(), days = pcfg().inviteDays;
+  m.invite = { hash: tokHash(t), sentAt: nowIso(), expiresAt: new Date(Date.now() + days * DAY).toISOString(), by: meId(), sends: (m.invite?.sends || 0) + 1 };
+  partnerMail('partner_invite', m, { expiry: fmtD(m.invite.expiresAt), link: plink('/partner-invite/' + t) });
+  return t;
+}
+function inviteMember(v, o) {
+  const m = { id: nid('VU'), vendorId: v.id, name: o.name, email: normEmail(o.email), phone: o.phone || '', role: o.role || 'recruiter', status: 'Invited', invite: null, acceptedAt: null, termsV: null, lastSeen: null, history: [{ at: nowIso(), by: meName(), text: 'Invitation sent' }] };
+  DB.vmembers.push(m); sendInvite(m); vTouch(v, `Invited ${m.name} (${m.email})`); audit('Invited partner user', 'Partner user', m.id, `${m.email} · ${v.name}`); return m;
+}
+function reInvite(m) { m.status = 'Invited'; sendInvite(m); m.history.unshift({ at: nowIso(), by: meName(), text: 'Invitation sent again; earlier links stop working' }); vTouch(vendor(m.vendorId), `Invitation sent again to ${m.name}`); audit('Resent partner invitation', 'Partner user', m.id, m.email); return m; }
+
+/* ---------- sharing jobs ---------- */
+const empType = j => j.employment || 'Full-time';
+function pvJob(j, x) {
+  const sal = x && x.shareSalary;
+  return `<div class="card card-pad"><div class="row between wrap gap-2"><div><div class="card-title" style="font-size:18px">${esc(j.title)}</div><div class="small muted mt-1">${esc(j.dept)} · ${esc(j.location)} · ${esc(j.mode)} · ${esc(empType(j))}</div></div>${sal ? `<span class="badge b-ok plain">${ic('wallet', 12)}${lpa(j.ctcMin)} – ${lpa(j.ctcMax)} a year</span>` : ''}</div>
+    <div class="row wrap gap-2 mt-3">${[['users', `${plural(Math.max(1, j.vacancies - j.filled), 'opening')}`], ['briefcase', `${j.expMin}–${j.expMax} years’ experience`]].map(([i, t]) => `<span class="chip sm">${ic(i, 12)}${t}</span>`).join('')}</div>
+    <p class="eyebrow mb-2 mt-5">About the role</p><p class="small">${esc(j.description)}</p>
+    ${(j.responsibilities || []).length ? `<p class="eyebrow mb-2 mt-4">What they will do</p><ul class="small" style="margin:0;padding-left:18px">${j.responsibilities.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    ${(j.requirements || []).length ? `<p class="eyebrow mb-2 mt-4">Who can apply</p><ul class="small" style="margin:0;padding-left:18px">${j.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    <p class="eyebrow mb-2 mt-4">Skills</p><div class="row wrap gap-1">${(j.skills || []).map(s => `<span class="chip sm">${esc(s)}</span>`).join('')}</div>
+    ${sal ? '' : `<p class="xs faint mt-4">${ic('lock', 11)} Salary range not shared.</p>`}</div>`;
+}
+function shareForm(jobId, pre) {
+  const j = job(jobId), act = DB.vendors.filter(v => v.status === 'Active'), had = new Map(jAssigns(j.id).map(x => [x.vendorId, x]));
+  if (j.status !== 'Open') return toast('Only open jobs can be shared with recruitment partners.', { type: 'err' });
+  if (!act.length) return openModal({ title: 'No active partners yet', size: 'sm', body: `<p class="muted">A partner becomes active when HR has approved them and someone has accepted an invitation.</p>`, foot: `<button class="btn" data-act="close">Close</button><a class="btn btn-primary" href="#/vendors">Open recruitment partners</a>` });
+  const one = pre && pre.length === 1 ? had.get(pre[0]) : null, e = one || {};
+  openModal({ title: `Share ${esc(j.title)} with recruitment partners`, sub: 'Partners only see what is in the preview. Internal budget, approval notes and the existing pipeline are never shown.', size: 'xl', form: 'share-save',
+    body: `<input type="hidden" name="jobId" value="${j.id}"><div class="grid split"><div class="col gap-4">
+      <div class="field"><div class="row between"><label>Partners</label><button type="button" class="link-btn small" data-act="share-all">Select all active partners</button></div><div class="col gap-2 share-list">${act.map(v => { const x = had.get(v.id), st = x ? aState(x) : ''; return `<label class="check"><input type="checkbox" name="v_${v.id}" ${(pre || []).includes(v.id) ? 'checked' : ''}><span>${esc(v.name)} <span class="xs faint">· ${esc(v.type)}${x ? ` · already shared (${st.toLowerCase()}); this updates it` : ''}</span></span></label>`; }).join('')}</div><div class="err" role="alert"></div></div>
+      <div class="form-grid">${fld({ n: 'start', l: 'Open for submissions from', t: 'date', v: (e.start || nowIso()).slice(0, 10), req: 1 })}${fld({ n: 'deadline', l: 'Submission deadline', t: 'date', v: (e.deadline || (j.deadline && dayDiff(j.deadline) > 0 ? j.deadline : dOff(21))).slice(0, 10), req: 1 })}
+      ${fld({ n: 'cap', l: 'Most submissions per partner', t: 'number', min: 1, max: 200, v: e.cap || '', opt: 1, hint: 'Leave empty for no limit. Accepted and in-review submissions count.' })}${fld({ n: 'enabled', l: 'Status', t: 'select', opts: [['open', 'Open for submissions'], ['paused', 'Paused']], v: e.state === 'paused' ? 'paused' : 'open' })}
+      ${fld({ n: 'instructions', l: 'Instructions for partners', t: 'textarea', rows: 3, v: e.instructions, opt: 1, full: 1, ph: 'Anything that helps them find the right people' })}
+      ${fld({ n: 'shareSalary', l: 'Share the approved salary range with partners', t: 'checkbox', v: e.shareSalary, full: 1, attrs: 'data-chg="share-prev"' })}</div></div>
+      <div><p class="eyebrow mb-2">What partners will see</p><div id="share-prev">${pvJob(j, { shareSalary: e.shareSalary })}</div></div></div>`,
+    foot: `<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">${ic('send')}Share job</button>` });
+}
+Object.assign(ACT, {
+  'share-open': el => shareForm(el.dataset.id), 'share-pick': el => { const v = vendor(el.dataset.id), jobs = DB.jobs.filter(j => j.status === 'Open'); openModal({ title: `Share a job with ${esc(v.name)}`, size: 'sm', form: 'share-pick-go', body: `<input type="hidden" name="vid" value="${v.id}">${jobs.length ? fld({ n: 'jobId', l: 'Open job', t: 'select', req: 1, opts: [['', 'Choose a job…'], ...jobs.map(j => [j.id, `${j.title} · ${j.location}${jAssigns(j.id).some(x => x.vendorId === v.id && x.state !== 'revoked') ? ' (already shared)' : ''}`])] }) : '<p class="muted">There are no open jobs to share.</p>'}`, foot: `<button type="button" class="btn" data-act="close">Cancel</button>${jobs.length ? '<button type="submit" class="btn btn-primary">Next</button>' : ''}` }); },
+  'share-pick-go': f => { if (!validate(f)) return; const v = formVals(f); closeModal(); shareForm(v.jobId, [v.vid]); },
+  'share-all': el => $$('.share-list input[type=checkbox]', el.closest('form')).forEach(i => i.checked = true),
+  'share-prev': el => { const j = job(el.form.elements.jobId.value); $('#share-prev').innerHTML = pvJob(j, { shareSalary: el.checked }); },
+  'share-save': f => {
+    if (!validate(f)) return; const v = formVals(f), j = job(v.jobId), ids = Object.keys(v).filter(k => k.startsWith('v_') && v[k]).map(k => k.slice(2));
+    if (!ids.length) { const fe = $('.share-list', f).closest('.field'); fe.classList.add('invalid'); $('.err', fe).innerHTML = ic('alert', 12) + 'Choose at least one partner'; return; }
+    if (v.deadline < v.start) return setErr(f, 'deadline', 'The deadline cannot be before the start date');
+    if (dayDiff(v.deadline) < 0) return setErr(f, 'deadline', 'The deadline cannot be in the past');
+    if (j.status !== 'Open') { closeModal(); return toast('This job is no longer open.', { type: 'err' }); }
+    let added = 0, upd = 0;
+    ids.forEach(vid => {
+      const vn = vendor(vid); if (!vn || vn.status !== 'Active') return;
+      let x = DB.vassign.find(a => a.jobId === j.id && a.vendorId === vid), isNew = !x;
+      if (!x) { x = { id: nid('VA'), jobId: j.id, vendorId: vid, createdBy: meId(), createdOn: nowIso(), history: [] }; DB.vassign.push(x); }
+      Object.assign(x, { state: v.enabled, start: v.start, deadline: v.deadline, cap: v.cap || null, instructions: v.instructions, shareSalary: !!v.shareSalary, updatedOn: nowIso(), reason: v.enabled === 'paused' ? 'Paused when shared' : '' });
+      x.history.push({ at: nowIso(), by: meName(), text: isNew ? 'Shared with the agency' : 'Sharing updated' });
+      isNew ? added++ : upd++; vTouch(vn, `${isNew ? 'Shared' : 'Updated sharing for'} ${j.title}`);
+      const detail = ` Submissions are ${v.enabled === 'open' ? 'open' : 'paused'}${v.deadline ? ' until ' + fmtD(v.deadline) : ''}${v.cap ? `, up to ${v.cap} candidates` : ''}.`;
+      vendorTell(vid, isNew ? `New job shared with you: ${j.title}` : `${j.title} was updated`, '#/pjobs/' + j.id, 'briefcase', { key: isNew ? 'partner_job' : 'partner_job_change', jobId: j.id, extra: { detail: isNew ? detail : 'HR updated the details or limits.' + detail, link: plink('#/pjobs/' + j.id) } });
+    });
+    j.activity.unshift({ at: nowIso(), text: `Shared with ${plural(ids.length, 'recruitment partner')} by ${meName()}` });
+    audit('Shared job with partners', 'Job', j.id, `${j.title} · ${ids.map(id => vendor(id)?.name).join(', ')}`);
+    closeModal(); commit(); toast(`${j.title}: shared with ${plural(added, 'new partner')}${upd ? `, ${upd} updated` : ''}`);
+  },
+  'asg-edit': el => { const x = DB.vassign.find(a => a.id === el.dataset.id); shareForm(x.jobId, [x.vendorId]); },
+  'asg-pause': el => asgChange(el.dataset.id, 'paused'), 'asg-resume': el => asgChange(el.dataset.id, 'open'), 'asg-revoke': el => asgChange(el.dataset.id, 'revoked'), 'asg-close': el => asgChange(el.dataset.id, 'closed'),
+});
+function asgChange(id, to) {
+  const x = DB.vassign.find(a => a.id === id), j = job(x.jobId), v = vendor(x.vendorId);
+  if (to === 'open' && (j.status !== 'Open' || v.status !== 'Active')) return toast(j.status !== 'Open' ? 'The job is not open, so it cannot be resumed.' : `${v.name} is not active.`, { type: 'err' });
+  const T = { paused: ['Pause submissions', 'They can still see the job and their candidates, but cannot submit until you resume.', 'Pause', 'paused'], open: ['Resume submissions', 'They can submit candidates again until the deadline.', 'Resume', 'resumed'], revoked: ['Remove this job from the partner', 'They lose access to the job details. Candidates already submitted stay in Odyssey and stay credited to them.', 'Remove job', 'removed'], closed: ['Close this assignment', 'No new submissions. History stays.', 'Close', 'closed'] }[to];
+  confirmDlg({ title: `${T[0]} · ${v.name}`, text: T[1], confirm: T[2], tone: to === 'revoked' ? 'danger' : '', reason: { label: 'Reason', required: to !== 'open' }, extra: to === 'open' ? '' : `<div class="mt-3">${fld({ n: 'tell', l: 'Share the reason with the partner', t: 'checkbox' })}</div>`, onYes: (reason, vals) => {
+    x.state = to; x.reason = reason; x.updatedOn = nowIso(); x.history.push({ at: nowIso(), by: meName(), text: `${T[2]}${reason ? ': ' + reason : ''}` }); vTouch(v, `${j.title}: ${T[3]}`);
+    audit(`Partner job ${T[3]}`, 'Job', j.id, `${v.name} · ${reason}`);
+    const why = vals && vals.tell && reason ? ` Reason: ${reason}.` : '';
+    vendorTell(v.id, `${j.title}: submissions ${T[3]}${why ? ' ·' + why : ''}`, to === 'revoked' ? '#/pjobs' : '#/pjobs/' + j.id, to === 'open' ? 'play' : 'pause', { key: 'partner_job_change', jobId: j.id, extra: { detail: `HR ${T[3]} submissions for this job.${why}`, link: plink(to === 'revoked' ? '#/pjobs' : '#/pjobs/' + j.id) } });
+    commit(); toast(`${v.name}: ${T[3]}`); } });
+}
+function assignTable(list, o = {}) {
+  const rows = list.filter(x => x.state !== 'revoked' || o.all), j = o.job;
+  const head = o.by === 'job' ? cardHead('Recruitment partners on this job', 'Who can submit, how many places they have used and until when.', j.status === 'Open' ? `<button class="btn btn-sm btn-primary" data-act="share-open" data-id="${j.id}">${ic('send', 14)}Share with partners</button>` : '') : cardHead('Jobs shared with this partner', 'Pausing or removing a job blocks new submissions at once. Candidates already submitted stay.', o.vendor && o.vendor.status === 'Active' ? `<button class="btn btn-sm btn-primary" data-act="share-pick" data-id="${o.vendor.id}">${ic('send', 14)}Share a job</button>` : '');
+  if (!rows.length) return `<div class="card">${head}${empty('link', o.by === 'job' ? 'Not shared with any partner' : 'No jobs shared yet', o.by === 'job' ? (j.status === 'Open' ? 'Share this job with one or more active recruitment partners.' : 'Only open jobs can be shared.') : 'Share an open job so this partner can start submitting.')}</div>`;
+  return `<div class="card">${head}<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>${o.by === 'job' ? 'Partner' : 'Job'}</th><th>Status</th><th>Deadline</th><th class="r">Used</th><th class="r">Submissions</th><th>Last change</th><th class="r">Actions</th></tr></thead><tbody>${rows.map(x => {
+    const st = aState(x), v = vendor(x.vendorId), jj = job(x.jobId), b = (l, a, t = '') => `<button class="btn btn-sm ${t}" data-act="${a}" data-id="${x.id}">${l}</button>`, n = DB.vsubs.filter(s => s.assignId === x.id && s.state !== 'Draft').length;
+    const btns = st === 'Revoked' ? '' : [b('Edit', 'asg-edit'), x.state === 'paused' ? b('Resume', 'asg-resume') : ['Open', 'Scheduled', 'Expired'].includes(st) ? b('Pause', 'asg-pause') : '', b('Remove', 'asg-revoke')].join('');
+    return `<tr><td class="primary">${o.by === 'job' ? `<a href="#/vendors/${v.id}">${esc(v.name)}</a><div class="cell-sub">${esc(v.type)}${v.status !== 'Active' ? ' · ' + esc(v.status.toLowerCase()) : ''}</div>` : `<a href="#/jobs/${jj.id}/recruitment-partners">${esc(jj.title)}</a><div class="cell-sub">${jj.id} · ${esc(jj.location)}</div>`}</td><td data-label="Status">${badge(st, A_TONE[st] ?? '')}${x.reason && ['Paused', 'Closed', 'Revoked'].includes(st) ? `<div class="xs faint">${esc(x.reason)}</div>` : ''}</td><td data-label="Deadline">${fmtD(x.deadline)}</td><td class="r num" data-label="Used">${x.cap ? `${capUsed(x)} of ${x.cap}` : `${capUsed(x)} <span class="faint">· no limit</span>`}</td><td class="r num" data-label="Submissions">${n}</td><td data-label="Last change"><span class="small">${rel(x.updatedOn || x.createdOn)}</span></td><td class="r"><span class="row gap-1" style="justify-content:flex-end">${btns}</span></td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+const jobPartnersTab = j => assignTable(jAssigns(j.id), { by: 'job', job: j });
+
+/* ---------- review queue: duplicates, ownership and partner requests ---------- */
+VIEWS.vreview = r => {
+  if (r.id) return vReviewCase(r);
+  const P = pendingSubs(), R = openReqs();
+  return pageHead('Review queue', 'Partner submissions that need a person to decide, and requests from partners. Nothing is merged or re-credited without a decision here.') +
+    dataTable('vreview', { rows: P, noun: 'case', sort: { key: 'at', dir: 1 }, search: s => `${s.snap.name} ${vendor(s.vendorId)?.name} ${job(s.jobId)?.title}`, searchPh: 'Search by candidate, partner or job…', to: s => '#/vreview/' + s.id,
+      filters: [{ key: 'ty', label: 'Conflict', get: s => CONFLICT[s.conflict?.type] || 'Other' }, { key: 'v', label: 'Partner', get: s => vendor(s.vendorId)?.name }],
+      empty: empty('check', 'Nothing to review', 'Partner submissions that look like duplicates or ownership questions will wait here for a decision.'),
+      cols: [{ key: 'name', label: 'Candidate submitted', get: s => s.snap.name, html: s => `<span class="cell-main">${esc(s.snap.name)}</span><div class="cell-sub">${s.id}</div>` }, { key: 'v', label: 'Partner', get: s => vendor(s.vendorId)?.name }, { key: 'job', label: 'Job', get: s => job(s.jobId)?.title }, { key: 'ty', label: 'Why it is here', get: s => CONFLICT[s.conflict?.type] || 'Other', html: s => badge(CONFLICT[s.conflict?.type] || 'Other', 'warn') }, { key: 'at', label: 'Waiting since', get: s => s.submittedOn, html: s => `${fmtD(s.submittedOn)} <span class="xs faint">· ${rel(s.submittedOn).toLowerCase()}</span>`, csv: s => fmtD(s.submittedOn) }] }) +
+    `<div class="card mt-6">${cardHead('Requests from partners', 'Corrections and withdrawals partners asked for on candidates already in the pipeline.')}${R.length ? `<div class="list">${R.map(({ s, q }) => `<div class="list-item"><span class="ic-box ${q.kind === 'withdrawal' ? 'warn' : 'brand'}">${ic(q.kind === 'withdrawal' ? 'undo' : 'edit', 16)}</span><span class="grow" style="min-width:0"><span class="strong" style="display:block">${q.kind === 'withdrawal' ? 'Withdraw' : 'Correct'} ${esc(s.snap.name)} · ${esc(job(s.jobId)?.title)}</span><span class="small muted">${esc(vendor(s.vendorId)?.name)} · ${esc(U(q.by).name)} · ${fmtDT(q.at)}</span><span class="small" style="display:block">“${esc(q.text)}”</span></span>${s.appId ? `<a class="btn btn-sm" href="#/candidates/${s.candId}?app=${s.appId}">Open candidate</a>` : ''}<button class="btn btn-sm btn-primary" data-act="preq-done" data-id="${s.id}" data-q="${q.id}">Mark as handled</button></div>`).join('')}</div>` : `<div class="card-body">${empty('check', 'No open requests', 'Requests from partners to correct or withdraw a candidate show up here.')}</div>`}</div>`;
+};
+function vReviewCase(r) {
+  const s = DB.vsubs.find(x => x.id === r.id); if (!s) return `<div class="card">${empty('search', 'Case not found', '', `<a class="btn btn-primary" href="#/vreview">Review queue</a>`)}</div>`;
+  const j = job(s.jobId), v = vendor(s.vendorId), cf = s.conflict || { type: 'other', candIds: [] }, sn = s.snap, done = s.state !== 'Pending review';
+  const cs = (cf.candIds || []).map(cand).filter(Boolean), rivals = (cf.subIds || []).map(id => DB.vsubs.find(x => x.id === id)).filter(Boolean);
+  const appsOf = c => DB.apps.filter(a => a.candId === c.id).map(a => `<div class="small">${esc(job(a.jobId)?.title)} · ${esc(a.source + (a.vendorId ? ' · ' + (vendor(a.vendorId)?.name || '') : ''))} · ${esc(appLabel(a))} · ${fmtD(a.appliedOn)}${a.jobId === s.jobId ? ` ${badge('Same job', 'warn')}` : ''}</div>`).join('') || '<span class="faint">None</span>';
+  const same = (a, b) => a && b && a === b ? ` ${badge('Match', 'warn')}` : '';
+  const row = (label, sub, f) => `<tr><td class="strong small">${label}</td><td>${sub}</td>${cs.map(f).join('')}</tr>`;
+  const cmp = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:150px"></th><th>Submitted by ${esc(v.name)}</th>${cs.map(c => `<th>Existing profile <a href="#/candidates/${c.id}">${c.id}</a></th>`).join('')}</tr></thead><tbody>
+    ${row('Name', esc(sn.name), c => `<td>${esc(c.name)}${same(normName(c.name), normName(sn.name))}</td>`)}
+    ${row('Email', esc(sn.email || '—'), c => `<td>${esc(c.email || '—')}${same(normEmail(c.email), normEmail(sn.email))}</td>`)}
+    ${row('Phone', esc(sn.phone || '—'), c => `<td>${esc(c.phone || '—')}${same(normPh(c.phone), normPh(sn.phone))}</td>`)}
+    ${row('Current work', esc([sn.title, sn.company].filter(Boolean).join(' at ') || '—'), c => `<td>${esc([c.title, c.company].filter(Boolean).join(' at ') || '—')}</td>`)}
+    ${row('Location', esc(sn.location || '—'), c => `<td>${esc(c.location || '—')}</td>`)}
+    ${row('Applications', `<span class="small">New for ${esc(j.title)}</span>`, c => `<td>${appsOf(c)}</td>`)}
+    ${row('Partner protection', '—', c => `<td class="small">${c.vendorOwn ? `${esc(vendor(c.vendorOwn.vendorId)?.name || '')} since ${fmtD(c.vendorOwn.since)}, until ${fmtD(c.vendorOwn.until)}${new Date(c.vendorOwn.until) < new Date() ? ' (ended)' : ''}` : 'None'}</td>`)}
+    </tbody></table></div>`;
+  const opts = [];
+  if (cf.type === 'same-job') opts.push(['credit:' + cs[0].id, `Credit ${v.name} for the existing application`, 'Only if you are sure this partner introduced the person first. The original source is kept on record.']);
+  else { cs.forEach(c => opts.push(['link:' + c.id, `Accept and link to ${c.name} (${c.id})`, 'Uses the existing profile and adds a new application for this job.'])); if (cf.type !== 'ownership' || !cs.length) opts.push(['new', 'Accept as a new person', 'Creates a new candidate profile and application.']); }
+  opts.push(['decline', 'Decline this submission', 'The partner sees “Not proceeding”. The existing record and its source stay as they are.']);
+  const form = done ? callout(`<b>Decided:</b> ${esc(s.state)} on ${fmtDT(s.decidedOn)} by ${esc(s.decidedBy || '')}${s.reason ? ` · “${esc(s.reason)}”` : ''}`, s.state === 'Accepted' ? 'ok' : '') : `<form data-submit="rev-go" novalidate><input type="hidden" name="id" value="${s.id}"><div class="col gap-2 mb-4">${opts.map(([k, l, h], i) => `<label class="check" style="align-items:flex-start"><input type="radio" name="res" value="${k}" ${i === 0 ? 'required' : ''}><span><b>${esc(l)}</b><span class="small muted" style="display:block">${esc(h)}</span></span></label>`).join('')}</div>${fld({ n: 'reason', l: 'Reason for your decision', t: 'textarea', rows: 3, req: 1, ph: 'Recorded in the audit log. Not shown to the partner unless you allow reasons in settings.' })}<div class="row mt-4"><span class="grow"></span><button type="submit" class="btn btn-primary">Record decision</button></div></form>`;
+  return pageHead(`Review ${esc(sn.name)}`, `${s.id} · ${esc(v.name)} · ${esc(j.title)} · submitted ${fmtDT(s.submittedOn)} by ${esc(subBy(s))}`, '', crumb(['Review queue', '#/vreview'], s.id)) +
+    `<div class="mb-4">${callout(`<b>${esc(CONFLICT[cf.type] || 'Needs a decision')}.</b> ${esc(cf.note || '')}`, 'warn')}</div>` +
+    `<div class="grid split"><div class="card">${cardHead('Compare the records', 'Only the details needed to decide are shown.')}${cmp}${rivals.length ? `<div class="card-body">${rivals.map(x => `<p class="small">Competing submission ${x.id} from <b>${esc(vendor(x.vendorId)?.name)}</b> on ${fmtDT(x.submittedOn)} · <a href="#/vreview/${x.id}">open</a></p>`).join('')}</div>` : ''}</div>
+    <div class="card card-pad"><div class="card-title mb-3">Decision</div>${form}</div></div>`;
+}
+Object.assign(ACT, {
+  'rev-go': f => {
+    const v = formVals(f), s = DB.vsubs.find(x => x.id === v.id); if (!v.res) { toast('Choose a decision', { type: 'err' }); return; } if (!validate(f)) return;
+    if (s.state !== 'Pending review') return toast('This case was already decided.', { type: 'info' });
+    const [k, cid] = v.res.split(':'), j = job(s.jobId), vn = vendor(s.vendorId);
+    if (k === 'decline') { Object.assign(s, { state: 'Declined', reason: v.reason, decidedOn: nowIso(), decidedBy: meName(), updatedOn: nowIso() }); audit('Declined partner submission', 'Submission', s.id, `${s.snap.name} · ${vn.name} · ${v.reason}`); }
+    else {
+      if (k !== 'credit' && DB.apps.some(a => a.candId === cid && a.jobId === s.jobId)) return toast('That profile already has an application for this job. Choose “Decline”, or credit the partner instead.', { type: 'err' });
+      const a = acceptSub(s, { candId: k === 'new' ? null : cid, credit: k === 'credit', reason: v.reason, by: meName() }); s.reason = v.reason;
+      audit('Accepted partner submission', 'Submission', s.id, `${s.snap.name} · ${vn.name} · ${k} · ${v.reason}`);
+      if (k === 'credit') j.activity.unshift({ at: nowIso(), text: `Source credit for ${cand(a.candId).name} given to ${vn.name}` });
+    }
+    vTouch(vn, `Submission ${s.id} ${s.state.toLowerCase()} after review`);
+    commit(); const nx = pendingSubs()[0]; toast(`Decision recorded for ${s.snap.name}`, nx ? { to: '#/vreview/' + nx.id, action: 'Next case' } : {}); go('#/vreview');
+  },
+  'preq-done': el => { const s = DB.vsubs.find(x => x.id === el.dataset.id), q = s.requests.find(x => x.id === el.dataset.q); confirmDlg({ title: 'Mark this request as handled?', text: q.kind === 'withdrawal' ? 'Withdraw the application from the candidate page first if that was agreed. The partner sees the new status automatically.' : 'Correct the candidate’s details from their profile first. The partner is told the request was handled.', confirm: 'Mark as handled', reason: { label: 'Note for the partner', required: false }, onYes: note => { q.status = 'Done'; q.doneOn = nowIso(); q.doneBy = meName(); q.note = note; audit('Handled partner request', 'Submission', s.id, `${q.kind} · ${note}`); vendorTell(s.vendorId, `Your ${q.kind} request for ${s.snap.name} was handled${note ? ': ' + note : ''}`, '#/pcands/' + s.id, 'check'); commit(); toast('Request marked as handled'); } }); },
+  'attr-edit': el => { const a = app(el.dataset.id), o = a.srcOrig || { source: a.source, vendorId: a.vendorId, at: a.appliedOn }; openModal({ title: 'Change the source credit', sub: 'Only HR Admins can do this. The original source is always kept.', form: 'attr-go', body: `<input type="hidden" name="id" value="${a.id}">${dl([['Original source', esc(o.source + (o.vendorId ? ' · ' + (vendor(o.vendorId)?.name || '') : ''))], ['Credited now', esc(a.source + (a.vendorId ? ' · ' + (vendor(a.vendorId)?.name || '') : ''))]])}${(a.attrHist || []).length ? `<div class="mt-3">${tl(a.attrHist.map(h => ({ t: `${esc(h.from)} → ${esc(h.to)}`, s: esc(h.reason), at: `${fmtDT(h.at)} · ${esc(h.by)}`, ic: 'swap' })))}</div>` : ''}<div class="form-grid mt-4">${fld({ n: 'source', l: 'New source', t: 'select', opts: SRC_ALL, v: a.source, req: 1 })}${fld({ n: 'vendorId', l: 'Recruitment partner', t: 'select', opts: [['', 'Not a partner'], ...DB.vendors.filter(v => !['Draft', 'Rejected', 'Pending approval'].includes(v.status)).map(v => [v.id, v.name])], v: a.vendorId || '' })}${fld({ n: 'reason', l: 'Reason', t: 'textarea', rows: 3, req: 1, full: 1 })}</div>`, foot: `<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">Save credit</button>` }); },
+  'attr-go': f => { if (!validate(f)) return; const v = formVals(f), a = app(v.id); if ((v.source === PSRC) !== !!v.vendorId) return setErr(f, 'vendorId', v.source === PSRC ? 'Choose the partner' : 'Only pick a partner when the source is “Recruitment partner”'); if (v.source === a.source && (v.vendorId || null) === (a.vendorId || null)) return setErr(f, 'source', 'This is already the credited source'); const sub = v.vendorId ? DB.vsubs.find(s => s.vendorId === v.vendorId && s.jobId === a.jobId && s.state !== 'Draft') : null; setAttribution(a, { source: v.source, vendorId: v.vendorId || null, vmemberId: sub?.by || null, subId: sub?.id || null, submittedAt: sub?.submittedOn || null }, v.reason); if (sub && sub.state !== 'Accepted') Object.assign(sub, { state: 'Accepted', appId: a.id, candId: a.candId, decidedOn: nowIso(), decidedBy: meName() }); closeModal(); commit(); toast('Source credit updated'); },
+});
+
+/* ---------- partner dashboard (HR) ---------- */
+function vMetrics(subs, asg) {
+  const fin = subs.filter(s => s.state !== 'Draft'), acc = fin.filter(s => s.state === 'Accepted'), joined = acc.filter(s => extKey(s) === 'joined').length;
+  return { assigned: asg.length, open: asg.filter(x => aState(x) === 'Open').length, subs: fin.length, accepted: acc.length, pending: fin.filter(s => s.state === 'Pending review').length, declined: fin.filter(s => ['Declined', 'Withdrawn'].includes(s.state)).length,
+    short: acc.filter(s => reachedSub(s, 'shortlist')).length, int: acc.filter(s => reachedSub(s, 'interview')).length, off: acc.filter(s => reachedSub(s, 'offered')).length, joined, conv: naPct(joined, acc.length) };
+}
+VIEWS.vreport = r => {
+  const q = r.q, days = +(q.p || 0), inRange = s => !days || (s.submittedOn && daysSince(s.submittedOn) <= days);
+  const subs = DB.vsubs.filter(s => s.state !== 'Draft' && inRange(s) && (!q.v || s.vendorId === q.v) && (!q.job || s.jobId === q.job));
+  const asg = DB.vassign.filter(x => (!q.v || x.vendorId === q.v) && (!q.job || x.jobId === q.job));
+  const m = vMetrics(subs, asg), sel = (k, label, opts) => `<select class="select input-sm" style="width:auto" data-chg="pq-f" data-k="${k}" aria-label="${label}"><option value="">${label}: All</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${q[k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const rows = DB.vendors.filter(v => !['Draft', 'Rejected', 'Pending approval'].includes(v.status) && (!q.v || v.id === q.v)).map(v => ({ id: v.id, name: v.name, status: v.status, ...vMetrics(subs.filter(s => s.vendorId === v.id), asg.filter(x => x.vendorId === v.id)) }));
+  return pageHead('Partner dashboard', 'How recruitment partners are doing. Counts use distinct submissions and applications; milestones count people who ever reached them.') +
+    `<div class="row wrap mb-4"><span class="small muted">Showing</span>${sel('p', 'Submitted', [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 12 months']])}${sel('v', 'Partner', DB.vendors.filter(v => !['Draft', 'Rejected'].includes(v.status)).map(v => [v.id, v.name]))}${sel('job', 'Job', uniq(DB.vassign.map(x => x.jobId)).map(id => [id, job(id)?.title || id]))}${q.p || q.v || q.job ? `<button class="btn btn-ghost btn-sm" data-act="pq-clear">${ic('x', 14)}Clear</button>` : ''}</div>
+    <div class="grid g-kpi k6 mb-6">${kpi('Jobs shared', m.assigned, `${m.open} open now`, 'briefcase', '', 'Distinct job and partner pairs. Open means partners can submit right now.')}${kpi('Submissions', m.subs, `${m.accepted} accepted · ${m.pending} in review · ${m.declined} declined or withdrawn`, 'upload', '', 'Finalised submissions sent in the chosen period. Drafts are not counted.')}${kpi('Shortlisted', m.short, 'Ever reached the shortlist', 'target', '', 'Accepted submissions in this group that ever reached the shortlist.')}${kpi('Interviewed', m.int, 'Ever reached interviews', 'video')}${kpi('Offered', m.off, 'Ever received an offer', 'award')}${kpi('Joined', m.joined, `Conversion ${m.conv}`, 'flag', '', 'Joined ÷ accepted × 100. N/A when nothing was accepted.')}</div>` +
+    `<div class="card mb-4">${cardHead('Funnel for partner submissions', 'Accepted submissions in the chosen period that reached each step')}<div class="card-body">${m.accepted ? hbars([{ label: 'Accepted', value: m.accepted }, { label: 'Shortlisted', value: m.short }, { label: 'Interviewed', value: m.int }, { label: 'Offered', value: m.off }, { label: 'Joined', value: m.joined }], { conv: true }) : '<p class="small muted">No accepted submissions in this view.</p>'}</div></div>` +
+    dataTable('vreport', { rows, noun: 'partner', sort: { key: 'subs', dir: -1 }, to: x => '#/vendors/' + x.id, empty: empty('chart', 'No partners to show', 'Approved partners appear here once they have jobs.'),
+      cols: [{ key: 'name', label: 'Partner', html: x => `<span class="cell-main">${esc(x.name)}</span><div class="cell-sub">${esc(x.status)}</div>` }, { key: 'assigned', label: 'Jobs shared', r: 1 }, { key: 'open', label: 'Open', r: 1 }, { key: 'subs', label: 'Submissions', r: 1 }, { key: 'accepted', label: 'Accepted', r: 1 }, { key: 'pending', label: 'In review', r: 1 }, { key: 'declined', label: 'Declined', r: 1 }, { key: 'short', label: 'Shortlisted', r: 1 }, { key: 'int', label: 'Interviewed', r: 1 }, { key: 'off', label: 'Offered', r: 1 }, { key: 'joined', label: 'Joined', r: 1 }, { key: 'conv', label: 'Conversion', r: 1, get: x => parseFloat(x.conv) || -1, html: x => x.conv, csv: x => x.conv }] });
+};
+Object.assign(ACT, { 'pq-f': el => setQ({ [el.dataset.k]: el.value }), 'pq-clear': () => setQ({ p: '', v: '', job: '' }) });
+
+/* ---------- settings: partner policy ---------- */
+function partnerSettings() {
+  const c = pcfg(), types = c.types.split(',');
+  return `<form data-submit="pset-save" novalidate class="grid split"><div class="col gap-4"><div class="card card-pad"><div class="card-title mb-1">Rules</div><p class="small muted mb-4">These apply to new invitations and submissions from the day you save.</p><div class="form-grid">
+    ${fld({ n: 'inviteDays', l: 'Invitation links expire after (days)', t: 'number', min: 1, max: 30, v: c.inviteDays, req: 1 })}${fld({ n: 'ownDays', l: 'Candidate protection window (days)', t: 'number', min: 0, max: 365, v: c.ownDays, req: 1, hint: 'From a partner’s first accepted submission of a person. Other partners’ claims in this window go to the review queue. 0 turns it off.' })}
+    ${fld({ n: 'maxMb', l: 'Largest résumé (MB)', t: 'number', min: 1, max: 25, v: c.maxMb, req: 1 })}<div class="field"><label>Résumé file types</label><div class="row wrap gap-3">${['pdf', 'doc', 'docx', 'rtf'].map(t => `<label class="check"><input type="checkbox" name="t_${t}" ${types.includes(t) ? 'checked' : ''}><span>${t.toUpperCase()}</span></label>`).join('')}</div></div></div></div>
+    <div class="card card-pad"><div class="card-title mb-3">What others see</div><div class="col gap-3">${fld({ n: 'mgrSeeVendor', l: 'Managers can see which partner sourced a candidate', t: 'switch', v: c.mgrSeeVendor })}${fld({ n: 'showReason', l: 'Partners see the reason when a candidate is not selected or not taken forward', t: 'switch', v: c.showReason })}</div><p class="small muted mt-3">Partners never see internal notes, interview ratings, offer amounts, other partners or other applicants.</p></div></div>
+    <div class="card card-pad"><div class="card-title mb-1">Status names partners see</div><p class="small muted mb-4">Each partner status is worked out from the candidate’s real step in Odyssey. You can rename what partners read.</p><div class="col gap-3">${EXT.map(([k, d, h]) => fld({ n: 'l_' + k, l: d, v: c.labels[k] || '', ph: d, hint: h })).join('')}</div></div>
+    <div class="row" style="grid-column:1/-1"><span class="grow"></span><button type="submit" class="btn btn-primary">Save partner settings</button></div></form>`;
+}
+ACT['pset-save'] = f => { if (!validate(f)) return; const v = formVals(f), c = pcfg(), types = ['pdf', 'doc', 'docx', 'rtf'].filter(t => v['t_' + t]); if (!types.length) return toast('Choose at least one résumé file type', { type: 'err' }); Object.assign(c, { inviteDays: v.inviteDays, ownDays: v.ownDays, maxMb: v.maxMb, types: types.join(','), mgrSeeVendor: !!v.mgrSeeVendor, showReason: !!v.showReason }); c.labels = {}; EXT.forEach(([k]) => { if (v['l_' + k]) c.labels[k] = v['l_' + k].slice(0, 40); }); audit('Changed partner settings', 'Settings', 'Recruitment partners', `invite ${c.inviteDays}d · window ${c.ownDays}d · ${c.maxMb} MB · ${c.types}`); commit(); toast('Partner settings saved'); };
+
+/* ==========================================================================
+   PARTNER PORTAL · dashboard, assigned jobs, my candidates, notifications, profile
+   ========================================================================== */
+const myAssigns = () => { const v = myVendor(); return v ? vAssigns(v.id).filter(x => x.state !== 'revoked') : []; };
+const mySubs = () => { const v = myVendor(); return v ? vSubs(v.id) : []; };
+const myAssignFor = jid => myAssigns().find(x => x.jobId === jid);
+function pHome(r) {
+  const v = myVendor(), days = +(r.q.p || 0), asg = myAssigns(), subs = mySubs().filter(s => s.state !== 'Draft' && (!days || daysSince(s.submittedOn) <= days)), ks = subs.map(extKey), n = (...k) => ks.filter(x => k.includes(x)).length;
+  const soon = asg.filter(x => aState(x) === 'Open').sort((a, b) => new Date(a.deadline) - new Date(b.deadline)).slice(0, 5), news = myNotifs().slice(0, 6), drafts = mySubs().filter(s => s.state === 'Draft');
+  return `<section class="hero mb-6"><div style="position:relative;z-index:1"><p class="eyebrow">${fmtD(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(v.name)} · recruitment partner for ${esc(DB.org.name)}</p><h1 class="mt-2">${greet()}, ${esc(meName().split(' ')[0])}</h1><p>You have ${plural(asg.filter(x => aState(x) === 'Open').length, 'job')} open for submissions${drafts.length ? ` and ${plural(drafts.length, 'draft')} to finish` : ''}.</p><div class="row wrap mt-4"><button class="btn btn-primary" data-act="psub-new">${ic('upload')}Submit a candidate</button><a class="btn" href="#/pjobs">See assigned jobs</a></div></div></section>
+    <div class="row wrap mb-4"><span class="small muted">Showing submissions</span><select class="select input-sm" style="width:auto" data-chg="pq-f" data-k="p" aria-label="Time period"><option value="">All time</option>${[['30', 'Last 30 days'], ['90', 'Last 90 days']].map(([x, l]) => `<option value="${x}" ${r.q.p === x ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="grid g-kpi k6 mb-6">${kpi('Open jobs', asg.filter(x => aState(x) === 'Open').length, 'Taking submissions now', 'briefcase', '#/pjobs', 'Jobs shared with your agency that are open, within the dates and not full.')}${kpi('Submitted', subs.length, 'Candidates you sent', 'upload', '#/pcands', 'Finalised submissions. Drafts are not counted.')}${kpi('In review', n('review', 'submitted', 'screening'), 'Under review or in screening', 'clock', '', 'Waiting for HR, received, or being screened.')}${kpi('Interviews', n('shortlisted', 'interview'), 'Shortlisted or interviewing', 'video', '', 'Shortlisted, or meeting the hiring team.')}${kpi('Offers', n('offer', 'awaiting'), 'Offer stage', 'award', '', 'An offer is being prepared, has been made, or was accepted.')}${kpi('Joined', n('joined'), 'First day confirmed', 'flag', '', 'Only counted after HR confirms the person actually started.')}</div>
+    <div class="grid split-even"><div class="card">${cardHead('Deadlines coming up', 'Open jobs, soonest first')}${soon.length ? `<div class="list">${soon.map(x => { const j = job(x.jobId); return `<a class="list-item" href="#/pjobs/${j.id}"><span class="ic-box brand">${ic('briefcase', 16)}</span><span class="grow" style="min-width:0"><span class="strong truncate" style="display:block">${esc(j.title)}</span><span class="small muted">${esc(j.location)} · closes ${fmtD(x.deadline)} (${rel(x.deadline).toLowerCase()})${x.cap ? ` · ${capLeft(x)} of ${x.cap} places left` : ''}</span></span>${ic('chevR', 15)}</a>`; }).join('')}</div>` : `<div class="card-body">${empty('briefcase', 'No open jobs right now', 'When HR shares a job with your agency, it shows up here and you get an email.')}</div>`}</div>
+    <div class="card">${cardHead('Latest updates', 'About your jobs and candidates', `<a class="btn btn-sm btn-ghost" href="#/pnotifs">All updates</a>`)}${news.length ? `<div class="list">${news.map(x => `<button class="list-item" data-act="notif-open" data-id="${x.id}" data-to="${esc(x.link || '')}"><span class="ic-box ${x.read ? '' : 'brand'}">${ic(x.ic || 'bell', 16)}</span><span class="grow" style="min-width:0"><span class="${x.read ? '' : 'strong'}" style="display:block">${esc(x.text)}</span><span class="xs faint">${rel(x.at)}</span></span></button>`).join('')}</div>` : `<div class="card-body">${empty('bell', 'No updates yet', '')}</div>`}</div></div>`;
+}
+VIEWS.pjobs = r => {
+  if (r.id) return pJob(r);
+  const rows = myAssigns();
+  return pageHead('Assigned jobs', `Jobs ${esc(DB.org.name)} has shared with ${esc(myVendor().name)}. You only see what HR has chosen to share.`) +
+    dataTable('pjobs', { rows, noun: 'job', search: x => `${job(x.jobId).title} ${job(x.jobId).location}`, searchPh: 'Search by job title or location…', sort: { key: 'deadline', dir: 1 }, to: x => '#/pjobs/' + x.jobId, export: false,
+      filters: [{ key: 'st', label: 'Status', get: aState, options: ['Open', 'Scheduled', 'Paused', 'Expired', 'Closed'] }, { key: 'loc', label: 'Location', get: x => job(x.jobId).location }],
+      empty: empty('briefcase', 'No jobs shared yet', 'When HR shares a job with your agency, it shows up here and you get an email.'),
+      cols: [{ key: 'title', label: 'Job', get: x => job(x.jobId).title, html: x => `<span class="cell-main">${esc(job(x.jobId).title)}</span><div class="cell-sub">${esc(job(x.jobId).dept)}</div>` }, { key: 'loc', label: 'Location', get: x => job(x.jobId).location, html: x => `${esc(job(x.jobId).location)}<div class="cell-sub">${esc(job(x.jobId).mode)} · ${esc(empType(job(x.jobId)))}</div>` },
+        { key: 'deadline', label: 'Deadline', get: x => x.deadline, html: x => `${fmtD(x.deadline)}<div class="cell-sub">${rel(x.deadline)}</div>` }, { key: 'cap', label: 'Places left', r: 1, get: x => x.cap ? capLeft(x) : 9999, html: x => x.cap ? `${capLeft(x)} of ${x.cap}` : '<span class="faint">No limit</span>' },
+        { key: 'st', label: 'Status', get: aState, html: x => badge(aState(x), A_TONE[aState(x)] ?? '') }, { key: 'mine', label: 'Our submissions', r: 1, get: x => mySubs().filter(s => s.assignId === x.id && s.state !== 'Draft').length }, { key: 'at', label: 'Shared', get: x => x.createdOn, html: x => `<span class="small">${fmtD(x.createdOn)}</span>` }] });
+};
+function pJob(r) {
+  const x = myAssignFor(r.id), j = x && job(x.jobId);
+  if (!x) return `<div class="card">${empty('lock', 'This job is not available', 'It may not be shared with your agency, or HR has removed it.', `<a class="btn btn-primary" href="#/pjobs">Assigned jobs</a>`)}</div>`;
+  const why = canSubmit(x), st = aState(x), mine = mySubs().filter(s => s.assignId === x.id);
+  return pageHead(`${esc(j.title)} ${badge(st, A_TONE[st] ?? '')}`, `${esc(j.dept)} · ${esc(j.location)}`, why ? `<span data-tip="${esc(why)}"><button class="btn btn-primary" disabled>${ic('upload')}Submit a candidate</button></span>` : `<button class="btn btn-primary" data-act="psub-new" data-assign="${x.id}">${ic('upload')}Submit a candidate</button>`, crumb(['Assigned jobs', '#/pjobs'], j.title)) +
+    (why ? `<div class="mb-4">${callout(`<b>New submissions are closed.</b> ${esc(why)}${x.reason && ['Paused', 'Closed'].includes(st) && !/^Partner /.test(x.reason) ? '' : ''}`, 'warn')}</div>` : '') +
+    `<div class="grid split">${pvJob(j, x)}<div class="col gap-4"><div class="card card-pad"><div class="card-title mb-3">For your agency</div>${dl([['Status', badge(st, A_TONE[st] ?? '')], ['Open from', fmtD(x.start)], ['Deadline', `${fmtD(x.deadline)} <span class="faint">· ${rel(x.deadline).toLowerCase()}</span>`], ['Submission places', x.cap ? `${capLeft(x)} of ${x.cap} left` : 'No limit'], ['Submitted so far', String(mine.filter(s => s.state !== 'Draft').length)]])}</div>
+    ${x.instructions ? `<div class="card card-pad"><div class="card-title mb-2">Instructions from HR</div><p class="small">${esc(x.instructions)}</p></div>` : ''}
+    <div class="card">${cardHead('Your candidates for this job')}${mine.length ? `<div class="list">${mine.map(s => `<a class="list-item" href="#/pcands/${s.id}"><span class="grow" style="min-width:0"><span class="strong truncate" style="display:block">${esc(s.snap.name)}</span><span class="xs faint">${s.id} · ${s.submittedOn ? fmtD(s.submittedOn) : 'not submitted'}</span></span>${extBadge(s)}</a>`).join('')}</div>` : `<div class="card-body"><p class="small muted">None yet.</p></div>`}</div></div></div>`;
+}
+VIEWS.pcands = r => {
+  if (r.id) return pCand(r);
+  const rows = mySubs(), when = ['Last 7 days', 'Last 30 days', 'Last 90 days'];
+  return pageHead('My candidates', `Everyone your agency has submitted to ${esc(DB.org.name)}, and where they are now.`, `<button class="btn btn-primary" data-act="psub-new">${ic('upload')}Submit a candidate</button>`) +
+    dataTable('pcands', { rows, noun: 'candidate', search: s => `${s.snap.name} ${job(s.jobId)?.title}`, searchPh: 'Search by name or job…', sort: { key: 'upd', dir: -1 }, to: s => '#/pcands/' + s.id, export: false,
+      filters: [{ key: 'job', label: 'Job', get: s => job(s.jobId)?.title }, { key: 'st', label: 'Status', get: s => extLabel(extKey(s)) }, { key: 'when', label: 'Submitted', get: s => when.filter((l, i) => s.submittedOn && daysSince(s.submittedOn) <= [7, 30, 90][i]), options: when }],
+      empty: empty('users', 'No candidates yet', 'Submit someone for one of your assigned jobs. You can save a draft and finish later.', `<button class="btn btn-primary" data-act="psub-new">${ic('upload')}Submit a candidate</button>`),
+      cols: [{ key: 'name', label: 'Candidate', get: s => s.snap.name, html: s => `<span class="cell-main">${esc(s.snap.name)}</span><div class="cell-sub">${s.id} · by ${esc(subBy(s))}</div>` }, { key: 'job', label: 'Job', get: s => job(s.jobId)?.title }, { key: 'at', label: 'Submitted', get: s => s.submittedOn || '', html: s => s.submittedOn ? fmtD(s.submittedOn) : '<span class="faint">Draft</span>' }, { key: 'st', label: 'Status', get: s => extLabel(extKey(s)), html: extBadge }, { key: 'upd', label: 'Last update', get: lastAt, html: s => `<span class="small">${rel(lastAt(s))}</span>` }] });
+};
+function pCand(r) {
+  const s = mySubs().find(x => x.id === r.id); if (!s) return `<div class="card">${empty('lock', 'Candidate not found', 'It may belong to another agency, or it was deleted.', `<a class="btn btn-primary" href="#/pcands">My candidates</a>`)}</div>`;
+  const j = job(s.jobId), sn = s.snap, k = extKey(s), x = DB.vassign.find(a => a.id === s.assignId), acts = [], open = (s.requests || []).filter(q => q.status === 'Open');
+  if (s.state === 'Draft') { acts.push(`<button class="btn" data-act="psub-del" data-id="${s.id}">${ic('trash')}Delete draft</button>`, `<button class="btn btn-primary" data-act="psub-new" data-sub="${s.id}">${ic('edit')}Continue draft</button>`); }
+  if (s.state === 'Pending review') acts.push(`<button class="btn" data-act="psub-withdraw" data-id="${s.id}">${ic('undo')}Withdraw</button>`);
+  if (s.state === 'Accepted' && !['joined', 'notselected', 'withdrawn', 'notproceeding'].includes(k)) acts.push(`<button class="btn" data-act="preq" data-kind="correction" data-id="${s.id}">${ic('edit')}Ask for a correction</button>`, `<button class="btn" data-act="preq" data-kind="withdrawal" data-id="${s.id}">${ic('undo')}Ask to withdraw</button>`);
+  const steps = (s.tl || []).map(t => ({ t: esc(extLabel(t.k)), at: fmtDT(t.at), ic: ['notselected', 'notproceeding', 'withdrawn'].includes(t.k) ? 'x' : t.k === 'joined' ? 'flag' : 'check', tone: ['notselected', 'notproceeding', 'withdrawn'].includes(t.k) ? 'bad' : 'ok' }));
+  return pageHead(`${esc(sn.name)} ${extBadge(s)}`, `${s.id} · ${esc(j.title)}`, acts.join(''), crumb(['My candidates', '#/pcands'], sn.name)) +
+    (open.length ? `<div class="mb-4">${callout(`<b>Waiting for HR:</b> ${open.map(q => `${q.kind} request sent ${fmtD(q.at)}`).join('; ')}.`)}</div>` : '') +
+    (s.state === 'Draft' ? `<div class="mb-4">${callout(`<b>This is a draft.</b> HR cannot see it until you submit it.${x && canSubmit(x) ? ' ' + esc(canSubmit(x)) : ''}`, x && canSubmit(x) ? 'warn' : '')}</div>` : '') +
+    `<div class="grid split"><div class="col gap-4">${s.state !== 'Draft' ? `<div class="card card-pad"><div class="row between mb-3"><div class="card-title">Submission receipt</div>${ic('check', 16)}</div>${dl([['Submission ID', `<span class="mono">${s.id}</span>`], ['Submitted', fmtDT(s.submittedOn)], ['Agency', esc(vendor(s.vendorId).name)], ['Submitted by', esc(subBy(s))], ['Job', esc(j.title)], ['Status now', extBadge(s)]])}</div>` : ''}
+    <div class="card card-pad"><div class="card-title mb-3">What you submitted</div>${dl([['Email', esc(sn.email || '—')], ['Phone', esc(sn.phone || '—')], ['Current work', esc([sn.title, sn.company].filter(Boolean).join(' at ') || '—')], ['Experience', sn.exp != null && sn.exp !== '' ? plural(+sn.exp, 'year') : '—'], ['Location', esc(sn.location || '—')], ['Notice period', sn.notice != null ? plural(+sn.notice, 'day') : '—'], ['Current CTC', candPay(sn.currentCtc, sn.currency)], ['Expected CTC', candPay(sn.expectedCtc, sn.currency)], ['Skills', (sn.skills || []).map(x2 => `<span class="chip sm">${esc(x2)}</span>`).join(' ') || '—'], ['Your notes', esc(sn.notes || '—')], ['Résumé', sn.resume ? (sn.resume.fileId ? `<button class="link-btn" data-act="file-open" data-fid="${esc(sn.resume.fileId)}">${esc(sn.resume.name)}</button>` : esc(sn.resume.name)) : '—'], ['Consent', s.consent ? `Confirmed ${fmtDT(s.consent.at)} · privacy notice ${esc(s.consent.v)}` : '—']])}<p class="xs faint mt-3">After you submit, details can only be changed by HR. Ask for a correction if something is wrong.</p></div></div>
+    <div class="col gap-4"><div class="card card-pad"><div class="card-title mb-3">Progress</div>${steps.length ? tl(steps.slice().reverse()) : '<p class="small muted">Nothing yet.</p>'}<p class="xs faint mt-3">Statuses follow the real hiring steps. Interview feedback, salary offers and internal notes are not shared.</p></div>
+    ${(s.requests || []).length ? `<div class="card card-pad"><div class="card-title mb-3">Your requests</div>${tl(s.requests.map(q => ({ t: `${q.kind === 'withdrawal' ? 'Withdrawal' : 'Correction'} · ${q.status === 'Open' ? 'waiting for HR' : 'handled'}`, s: `“${esc(q.text)}”${q.note ? `<br>HR: ${esc(q.note)}` : ''}`, at: fmtDT(q.at), ic: q.status === 'Open' ? 'clock' : 'check', tone: q.status === 'Open' ? '' : 'ok' })))}</div>` : ''}</div></div>`;
+}
+VIEWS.pnotifs = () => { const list = myNotifs(), un = list.filter(n => !n.read).length; return pageHead('Notifications', 'Updates about your jobs, candidates and access. Security and invitation messages are always sent by email too.', un ? `<button class="btn" data-act="pn-all">${ic('check')}Mark all as read</button>` : '') + `<div class="card">${list.length ? `<div class="list">${list.map(n => `<div class="list-item"><span class="ic-box ${n.read ? '' : 'brand'}">${ic(n.ic || 'bell', 16)}</span><button class="grow link-like" style="min-width:0;text-align:left;background:none;border:0;padding:0" data-act="notif-open" data-id="${n.id}" data-to="${esc(n.link || '')}"><span class="${n.read ? '' : 'strong'}" style="display:block">${esc(n.text)}</span><span class="xs faint">${fmtDT(n.at)} · ${rel(n.at)}</span></button>${n.read ? `<button class="btn btn-sm btn-ghost" data-act="pn-toggle" data-id="${n.id}">Mark unread</button>` : `<span class="badge b-brand">New</span><button class="btn btn-sm btn-ghost" data-act="pn-toggle" data-id="${n.id}">Mark read</button>`}</div>`).join('')}</div>` : `<div class="card-body">${empty('bell', 'No notifications', 'You will hear about new jobs, status changes and access changes here.')}</div>`}</div>`; };
+VIEWS.pprofile = () => { const m = vmember(meId()), v = vendor(m.vendorId); return pageHead('Profile', 'Your details and your agency.') + `<div class="grid split"><form class="card card-pad" data-submit="pp-save" novalidate><div class="card-title mb-4">Your details</div><div class="form-grid">${fld({ n: 'name', l: 'Full name', v: m.name, req: 1 })}${fld({ n: 'phone', l: 'Phone', t: 'tel', v: m.phone, opt: 1 })}${fld({ n: 'email', l: 'Email (used to sign in)', v: m.email, attrs: 'readonly', hint: 'To change your email, ask the HR team to send a new invitation.' })}</div><div class="row mt-4"><span class="grow"></span><button class="btn btn-primary" type="submit">Save</button></div></form>
+  <div class="col gap-4"><div class="card card-pad"><div class="card-title mb-3">Your agency</div>${dl([['Agency', esc(v.name)], ['Type', esc(v.type)], ['Your role', m.role === 'owner' ? 'Agency owner' : 'Recruiter'], ['Working with', esc(DB.org.name)], ['Access since', fmtD(m.acceptedAt)], ['Portal terms accepted', m.termsV ? `Privacy notice ${esc(m.termsV)}` : '—']])}<p class="xs faint mt-3">Everyone at your agency sees the agency’s jobs and candidates. Ask the HR team to add or remove people.</p></div>
+  <div class="card card-pad"><div class="card-title mb-2">Security</div><p class="small muted mb-3">Sessions end when you sign out, and straight away if HR turns your access off.</p><button class="btn" data-act="signout">${ic('logout')}Sign out</button></div></div></div>`; };
+Object.assign(ACT, {
+  'pn-all': () => { myNotifs().forEach(n => n.read = true); saveDB(); render(); },
+  'pn-toggle': el => { const n = DB.notifs.find(x => x.id === el.dataset.id); n.read = !n.read; saveDB(); render(); },
+  'pp-save': f => { if (!validate(f)) return; const v = formVals(f), m = vmember(meId()); m.name = v.name; m.phone = v.phone; m.history.unshift({ at: nowIso(), by: m.name, text: 'Updated own profile' }); audit('Updated partner profile', 'Partner user', m.id, m.name); commit(); toast('Profile saved'); },
+});
+
+/* ---------- submitting a candidate ---------- */
+let PSUB = null;
+const subAssignOpts = vid => vAssigns(vid).filter(x => !canSubmit(x)).map(x => [x.id, `${job(x.jobId).title} · ${job(x.jobId).location}${x.cap ? ` · ${capLeft(x)} places left` : ''}`]);
+function psubForm(o = {}) {
+  const sub = o.subId ? DB.vsubs.find(s => s.id === o.subId) : null, vid = o.vendorId || sub?.vendorId || myVendor()?.id, v = vendor(vid);
+  const onBehalf = !isPartner(), pre = o.pre || (sub ? { snap: sub.snap, assignId: sub.assignId, consent: false } : null), sn = pre?.snap || {}, opts = subAssignOpts(vid);
+  if (!opts.length) return openModal({ title: 'No jobs open for submissions', size: 'sm', body: `<p class="muted">${onBehalf ? `${esc(v.name)} has no assigned jobs open for submissions right now.` : 'None of your assigned jobs are open for submissions right now. Check the deadlines and places left on Assigned jobs.'}</p>`, foot: `<button class="btn btn-primary" data-act="close">Close</button>` });
+  PSUB = { key: o.key || 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), subId: sub?.id || o.subId || null, vendorId: vid, onBehalf, cv: o.cv || null };
+  const c = pcfg(), cur = sn.currency || 'INR', acc = c.types.split(',').map(t => '.' + t).join(',');
+  const w = openModal({ title: sub ? `Continue draft · ${esc(sn.name || '')}` : onBehalf ? `Submit a candidate for ${esc(v.name)}` : 'Submit a candidate', sub: onBehalf ? 'You are submitting on the partner’s behalf. This is recorded with your name.' : 'HR checks every submission for duplicates before it reaches the hiring team.', size: 'lg', form: 'psub-save',
+    body: `<div class="form-grid">${fld({ n: 'assignId', l: 'Job', t: 'select', req: 1, full: 1, opts: [['', 'Choose one of the assigned jobs…'], ...opts], v: o.assignId || pre?.assignId || (opts.length === 1 ? opts[0][0] : '') })}
+      ${fld({ n: 'resume', l: 'Résumé', t: 'file', full: 1, req: 1, accept: acc, v: (o.cv || sn.resume) ? (o.cv?.name || sn.resume?.name) : '', ph: `${c.types.toUpperCase().replace(/,/g, ', ')}, up to ${c.maxMb} MB. We read it and fill in what we can. Check before submitting.`, attrs: `data-pcv="1" ${(o.cv || sn.resume) ? `data-keep="${esc(o.cv?.name || sn.resume?.name)}"` : ''}` })}
+      ${fld({ n: 'name', l: 'Full name', req: 1, v: sn.name })}${fld({ n: 'email', l: 'Email', t: 'email', v: sn.email, ph: 'name@example.com', hint: 'Email or phone: at least one is needed.' })}
+      ${fld({ n: 'phone', l: 'Phone', t: 'tel', v: sn.phone, ph: '+91 98000 00000', hint: 'With the country code for numbers outside India.' })}${fld({ n: 'location', l: 'Current location', v: sn.location, opt: 1 })}
+      ${fld({ n: 'title', l: 'Current job title', v: sn.title, opt: 1 })}${fld({ n: 'company', l: 'Current company', v: sn.company, opt: 1 })}
+      ${fld({ n: 'exp', l: 'Years of experience', t: 'number', min: 0, max: 50, v: sn.exp ?? '', opt: 1 })}${fld({ n: 'notice', l: 'Notice period (days)', t: 'number', min: 0, max: 180, v: sn.notice ?? 30, opt: 1 })}
+      ${chipsFld({ n: 'skills', l: 'Skills', v: sn.skills, full: 1, opt: 1 })}
+      ${fld({ n: 'currency', l: 'Currency', t: 'select', full: 1, cls: 'pay-cur', attrs: 'data-chg="pay-cur"', opts: CURRENCIES.map(([k, sym, name]) => [k, `${name} (${k === sym ? k : sym})`]), v: cur })}${payField('currentCtc', 'Current CTC', sn.currentCtc, cur)}${payField('expectedCtc', 'Expected CTC', sn.expectedCtc, cur)}
+      ${fld({ n: 'notes', l: 'Notes for the HR team', t: 'textarea', rows: 3, v: sn.notes, opt: 1, full: 1, ph: 'Why this person fits, availability, anything HR should know' })}
+      ${fld({ n: 'consent', l: `${onBehalf ? 'The partner confirms' : 'I confirm'} that this candidate has agreed to ${esc(v.name)} sharing their details with ${esc(DB.org.name)} for this job, under privacy notice ${esc(DB.config.privacy.noticeVersion)}`, t: 'checkbox', full: 1, req: 1, v: pre?.consent })}</div>`,
+    foot: `<button type="button" class="btn btn-ghost" data-act="close">Cancel</button><span class="grow"></span><button type="submit" class="btn" data-mode="draft">Save as draft</button><button type="submit" class="btn btn-primary" data-mode="review">Review${ic('arrowR', 15)}</button>` });
+  const f = $('form', w); if (f) f._cv = o.cv || null;
+}
+const MAGIC = { pdf: [[0x25, 0x50, 0x44, 0x46]], docx: [[0x50, 0x4B]], doc: [[0xD0, 0xCF, 0x11, 0xE0]], rtf: [[0x7B, 0x5C, 0x72, 0x74]] };
+const fileLooksRight = (bytes, ext) => !MAGIC[ext] || MAGIC[ext].some(sig => sig.every((b, i) => bytes[i] === b));
+async function pcvPick(el) {
+  const f = el.files[0], form = el.closest('form'); if (!f || !form) return;
+  const c = pcfg(), ext = (f.name.split('.').pop() || '').toLowerCase(), okT = c.types.split(',');
+  const bad = msg => { setErr(form, el.name, msg); el.value = ''; delete el.dataset.keep; $('[data-file-label]', el.closest('.field')).textContent = 'Choose a file'; form._cv = null; };
+  setErr(form, el.name, '');
+  if (!okT.includes(ext)) return bad(`Upload a ${okT.map(x => x.toUpperCase()).join(', ')} file`);
+  if (!f.size) return bad('This file is empty');
+  if (f.size > c.maxMb * 1048576) return bad(`This file is larger than ${c.maxMb} MB`);
+  const head = new Uint8Array(await f.slice(0, 8).arrayBuffer()); if (!fileLooksRight(head, ext)) return bad(`This file does not look like a real ${ext.toUpperCase()} document, so it was not accepted`);
+  if (f.size <= BI_MAX) return cvFill(el);
+  const bytes = new Uint8Array(await f.arrayBuffer()); form._cv = { name: f.name, bytes, kind: ext, pages: 0, text: '', mime: DOC_MIME[ext] || f.type };
+}
+function psubVals(f) {
+  const v = formVals(f), pay = payFromForm(f, v); if (!pay) return null;
+  return { assignId: v.assignId, consent: !!v.consent, snap: { name: v.name, email: normEmail(v.email), phone: v.phone, location: v.location, title: v.title, company: v.company, exp: v.exp, notice: v.notice, skills: v.skills ? v.skills.split(',').filter(Boolean) : [], currentCtc: pay.currentCtc ?? null, expectedCtc: pay.expectedCtc ?? null, currency: pay.currency || 'INR', notes: v.notes } };
+}
+async function storeCv(cv, sn) {
+  if (cv && cv.bytes) { const p = await FILES.put({ name: cv.name, mime: cv.mime || 'application/octet-stream', size: cv.bytes.length, buf: cv.bytes.buffer, text: cv.text || '', kind: cv.kind, pages: cv.pages || 0, url: '', at: nowIso() }); sn.resume = { name: cv.name, fileId: p.id, size: cv.bytes.length }; cv.bytes = null; cv.fileId = p.id; }
+  else if (cv && cv.fileId) sn.resume = { name: cv.name, fileId: cv.fileId, size: cv.size };
+}
+function draftOf(ps) { return ps.subId ? DB.vsubs.find(s => s.id === ps.subId) : null; }
+Object.assign(ACT, {
+  'psub-new': el => { if (!isPartner() && !el?.dataset?.vendor) return; if (el?.dataset?.sub) return psubForm({ subId: el.dataset.sub }); psubForm({ assignId: el?.dataset?.assign, vendorId: el?.dataset?.vendor }); },
+  'psub-save': async (f, e) => {
+    const mode = e?.submitter?.dataset.mode || 'review';
+    $$('.field.invalid', f).forEach(x => x.classList.remove('invalid'));
+    if (mode === 'draft') { if (!f.elements.name.value.trim()) { setErr(f, 'name', 'Add at least the candidate’s name to save a draft'); return showErr(f); } }
+    else { if (!validate(f)) return; if (!f.elements.email.value.trim() && !f.elements.phone.value.trim()) { setErr(f, 'email', 'Enter an email or a phone number'); return showErr(f); } }
+    const pv = psubVals(f); if (!pv) return;
+    const cv = f._cv || PSUB.cv || (draftOf(PSUB)?.snap.resume ? { name: draftOf(PSUB).snap.resume.name, fileId: draftOf(PSUB).snap.resume.fileId, size: draftOf(PSUB).snap.resume.size } : null);
+    if (mode === 'review') { if (!cv) { setErr(f, 'resume', 'Please attach the résumé'); return showErr(f); } PSUB = { ...PSUB, ...pv, cv }; closeModal(); return psubReview(); }
+    const s = draftOf(PSUB) || (() => { const x = { id: nid('SUB'), assignId: pv.assignId, jobId: '', vendorId: PSUB.vendorId, by: meId(), onBehalf: PSUB.onBehalf, snap: {}, consent: null, state: 'Draft', key: PSUB.key, createdOn: nowIso(), submittedOn: null, updatedOn: nowIso(), requests: [], tl: [], told: null }; DB.vsubs.unshift(x); return x; })();
+    await storeCv(cv, pv.snap); if (!pv.snap.resume && s.snap.resume) pv.snap.resume = s.snap.resume;
+    const x = DB.vassign.find(a => a.id === pv.assignId);
+    Object.assign(s, { assignId: pv.assignId || s.assignId, jobId: x ? x.jobId : s.jobId, snap: pv.snap, updatedOn: nowIso() });
+    audit('Saved partner draft', 'Submission', s.id, s.snap.name); closeModal(); commit(); PSUB = null;
+    if (isPartner()) go('#/pcands/' + s.id); toast('Draft saved. HR cannot see it until you submit it.');
+  },
+  'psub-back': () => { const ps = PSUB; closeModal(); psubForm({ subId: ps.subId, vendorId: ps.vendorId, pre: { snap: ps.snap, assignId: ps.assignId, consent: ps.consent }, cv: ps.cv, key: ps.key, keep: 1 }); },
+  'psub-go': async el => {
+    const ps = PSUB; if (!ps || ps.busy) return; ps.busy = true; el.disabled = true; el.innerHTML = `<span class="lg-spin" aria-hidden="true"></span>Submitting…`;
+    try {
+      const done = DB.vsubs.find(s => s.key === ps.key && s.state !== 'Draft'); if (done) { closeModal(); return psubReceipt(done); }   // a retry: nothing new is created
+      const x = DB.vassign.find(a => a.id === ps.assignId), why = canSubmit(x);
+      if (why) { closeModal(); return openModal({ title: 'This job cannot take submissions now', size: 'sm', body: `<p class="muted">${esc(why)} Your details were not lost. Save them as a draft from the form if you want to keep them.</p>`, foot: `<button class="btn" data-act="psub-back">Back to the form</button><button class="btn btn-primary" data-act="close">Close</button>` }); }
+      const sn = JSON.parse(JSON.stringify(ps.snap)); await storeCv(ps.cv, sn);
+      const s = draftOf(ps) || (() => { const n = { id: nid('SUB'), createdOn: nowIso(), requests: [], tl: [], told: null }; DB.vsubs.unshift(n); return n; })();
+      Object.assign(s, { assignId: x.id, jobId: x.jobId, vendorId: ps.vendorId, by: meId(), onBehalf: ps.onBehalf, snap: sn, consent: { v: DB.config.privacy.noticeVersion, at: nowIso(), text: `${ps.onBehalf ? 'Partner confirmed to HR' : 'Partner confirmed'} the candidate agreed to share their details for this job.` }, key: ps.key, submittedOn: nowIso(), updatedOn: nowIso() });
+      const j = job(x.jobId), v = vendor(x.vendorId), det = detectDup(sn, j.id, v.id, s.id);
+      if (det.type === 'new' || det.type === 'match') acceptSub(s, { candId: det.type === 'match' ? det.candIds[0] : null });
+      else { s.state = 'Pending review'; s.conflict = det; hrTell(`Partner submission needs review: ${sn.name} for ${j.title} (${CONFLICT[det.type]})`, '#/vreview/' + s.id, 'alert', j.recruiterId); }
+      s.told = extKey(s); s.tl = [{ k: s.told, at: nowIso() }];
+      if (s.state === 'Accepted') hrTell(`New partner candidate: ${sn.name} for ${j.title} from ${v.name}`, `#/candidates/${s.candId}?app=${s.appId}`, 'link', j.recruiterId);
+      vendorTell(v.id, `Submission ${s.id} received: ${sn.name} for ${j.title}`, '#/pcands/' + s.id, 'check');
+      const sender = vmember(s.by); if (sender) partnerMail('partner_submission', sender, { submission_id: s.id, when: fmtDT(s.submittedOn), status: extLabel(s.told), link: plink('#/pcands/' + s.id) }, j.id);
+      else vMembers(v.id).filter(m => m.status === 'Active' && m.role === 'owner').forEach(m => partnerMail('partner_submission', m, { submission_id: s.id, when: fmtDT(s.submittedOn), status: extLabel(s.told), link: plink('#/pcands/' + s.id) }, j.id));
+      vTouch(v, `${s.onBehalf ? 'HR submitted' : 'Submitted'} ${sn.name} for ${j.title}`); x.updatedOn = nowIso();
+      audit('Partner submission', 'Submission', s.id, `${sn.name} · ${j.title} · ${v.name} · ${s.state}${s.onBehalf ? ' · on behalf by ' + meName() : ''}`);
+      if (!saveNow()) toast('Your browser storage is full, so the submission may not be kept after a reload.', { type: 'err', ms: 7000 });
+      closeModal(); commit(); PSUB = null; psubReceipt(s);
+    } finally { ps.busy = false; }
+  },
+  'psub-del': el => confirmDlg({ title: 'Delete this draft?', text: 'It was never sent to HR.', confirm: 'Delete draft', tone: 'danger', onYes: () => { const s = DB.vsubs.find(x => x.id === el.dataset.id); if (s.state !== 'Draft') return; DB.vsubs = DB.vsubs.filter(x => x !== s); if (s.snap.resume?.fileId) FILES.del(s.snap.resume.fileId); audit('Deleted partner draft', 'Submission', s.id, s.snap.name); commit(); go('#/pcands'); toast('Draft deleted'); } }),
+  'psub-withdraw': el => confirmDlg({ title: 'Withdraw this submission?', text: 'HR has not decided on it yet, so it is withdrawn straight away and frees its place.', confirm: 'Withdraw', tone: 'danger', reason: { label: 'Reason', required: false }, onYes: reason => { const s = DB.vsubs.find(x => x.id === el.dataset.id); if (s.state !== 'Pending review') return toast('HR has already decided on this submission.', { type: 'info' }); Object.assign(s, { state: 'Withdrawn', reason, updatedOn: nowIso() }); audit('Partner withdrew submission', 'Submission', s.id, `${s.snap.name} · ${reason}`); hrTell(`${vendor(s.vendorId).name} withdrew ${s.snap.name} (${s.id}) before review`, '#/vreview', 'undo'); commit(); toast('Submission withdrawn'); } }),
+  'preq': el => { const kind = el.dataset.kind; openModal({ title: kind === 'withdrawal' ? 'Ask HR to withdraw this candidate' : 'Ask HR to correct details', sub: kind === 'withdrawal' ? 'The candidate is already with the hiring team, so HR handles the withdrawal.' : 'Submitted details can only be changed by HR, so the record stays accurate.', size: 'sm', form: 'preq-go', body: `<input type="hidden" name="id" value="${el.dataset.id}"><input type="hidden" name="kind" value="${kind}">${fld({ n: 'text', l: kind === 'withdrawal' ? 'Why should they be withdrawn?' : 'What needs to change?', t: 'textarea', rows: 4, req: 1 })}`, foot: `<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">Send to HR</button>` }); },
+  'preq-go': f => { if (!validate(f)) return; const v = formVals(f), s = DB.vsubs.find(x => x.id === v.id); (s.requests = s.requests || []).push({ id: 'Q' + Date.now().toString(36), kind: v.kind, text: v.text, by: meId(), at: nowIso(), status: 'Open' }); s.updatedOn = nowIso(); vTouch(vendor(s.vendorId), `Asked for a ${v.kind} on ${s.snap.name}`); audit(`Partner asked for ${v.kind}`, 'Submission', s.id, v.text); hrTell(`${vendor(s.vendorId).name} asked for a ${v.kind}: ${s.snap.name} · ${job(s.jobId).title}`, '#/vreview', v.kind === 'withdrawal' ? 'undo' : 'edit', job(s.jobId).recruiterId); closeModal(); commit(); toast('Sent to HR. You will be notified when it is handled.'); },
+});
+function psubReview() {
+  const ps = PSUB, x = DB.vassign.find(a => a.id === ps.assignId), j = job(x.jobId), sn = ps.snap, v = vendor(ps.vendorId);
+  openModal({ title: 'Check and submit', sub: `${esc(sn.name)} for ${esc(j.title)} · ${esc(v.name)}`, body: `${dl([['Job', esc(j.title)], ['Name', esc(sn.name)], ['Email', esc(sn.email || '—')], ['Phone', esc(sn.phone || '—')], ['Current work', esc([sn.title, sn.company].filter(Boolean).join(' at ') || '—')], ['Experience', sn.exp != null && sn.exp !== '' ? plural(+sn.exp, 'year') : '—'], ['Location', esc(sn.location || '—')], ['Notice period', sn.notice != null ? plural(+sn.notice, 'day') : '—'], ['Current / expected CTC', `${candPay(sn.currentCtc, sn.currency)} / ${candPay(sn.expectedCtc, sn.currency)}`], ['Skills', esc((sn.skills || []).join(', ') || '—')], ['Résumé', esc(ps.cv?.name || '—')], ['Notes', esc(sn.notes || '—')]])}<div class="mt-4">${callout('After you submit, HR checks whether this person is already in Odyssey. You get a receipt straight away, and the status updates by itself as hiring moves on.')}</div>`,
+    foot: `<button type="button" class="btn" data-act="psub-back">${ic('arrowL', 15)}Back to edit</button><span class="grow"></span><button type="button" class="btn btn-primary" data-act="psub-go">${ic('send')}Submit candidate</button>` });
+}
+function psubReceipt(s) {
+  const j = job(s.jobId), k = extKey(s);
+  openModal({ title: 'Submission received', sub: k === 'review' ? 'HR needs to check a possible duplicate before it moves on. You will be told the outcome.' : 'It is now with the hiring team.', size: 'sm', body: dl([['Submission ID', `<span class="mono">${s.id}</span>`], ['Received', fmtDT(s.submittedOn)], ['Candidate', esc(s.snap.name)], ['Job', esc(j.title)], ['Agency', esc(vendor(s.vendorId).name)], ['Status', extBadge(s)]]) + `<p class="xs faint mt-3">A copy of this receipt was emailed to you.</p>`, foot: isPartner() ? `<button class="btn" data-act="close">Close</button><a class="btn btn-primary" href="#/pcands/${s.id}">Open the candidate</a>` : `<button class="btn btn-primary" data-act="close">Done</button>` });
+}
+
+/* ---------- invitation page (works signed out) ---------- */
+function vInvite(token) {
+  const m = DB.vmembers.find(x => x.invite && x.invite.hash && x.invite.hash === tokHash(token)), v = m && vendor(m.vendorId), org = DB.org.name;
+  const shell = inner => `<div class="pinv"><div class="pinv-card">${brandMark()}${inner}</div></div>`;
+  const stop = (t, p) => shell(`<h1 class="mt-6" style="font-size:22px">${t}</h1><p class="muted mt-2">${p}</p><div class="row mt-6"><a class="btn" href="#/">Go to sign in</a></div>`);
+  if (!m) return stop('This invitation link is not valid', 'It may have been used already, replaced by a newer invitation, or revoked. Ask the HR team to send you a new one.');
+  if (m.status !== 'Invited') return stop('This invitation was already used', 'Sign in with your email instead.');
+  if (new Date(m.invite.expiresAt) < new Date()) return stop('This invitation has expired', `It expired on ${fmtD(m.invite.expiresAt)}. Ask the HR team at ${esc(org)} to send a new one.`);
+  if (!v || !['Approved', 'Active'].includes(v.status)) return stop('This partner account is not active', `Ask the HR team at ${esc(org)} for help.`);
+  return shell(`<p class="eyebrow mt-6">Recruitment partner portal</p><h1 class="mt-2" style="font-size:24px">Join ${esc(org)} as a partner</h1><p class="muted mt-2">${esc(m.name)}, you were invited to submit candidates for ${esc(org)} on behalf of <b>${esc(v.name)}</b>.</p>
+    ${DB.session.role ? `<div class="mt-4">${callout(`You are signed in as ${esc(meName())}. Accepting signs you in as ${esc(m.name)} instead.`)}</div>` : ''}
+    <form class="col gap-4 mt-6" data-submit="inv-accept" novalidate><input type="hidden" name="token" value="${esc(token)}">${fld({ n: 'email', l: 'Confirm your email', t: 'email', req: 1, ph: 'The address this invitation was sent to' })}${fld({ n: 'name', l: 'Your name', req: 1, v: m.name })}${fld({ n: 'pass', l: 'Create a password', t: 'password', req: 1, hint: 'At least 8 characters.' })}
+    ${fld({ n: 'terms', l: `I accept the partner portal terms and privacy notice ${esc(DB.config.privacy.noticeVersion)}. I will only submit people who have agreed to it.`, t: 'checkbox', req: 1 })}<button type="submit" class="btn btn-primary btn-lg">Accept and continue</button></form>
+    <p class="xs faint mt-4">This link works once and expires on ${fmtD(m.invite.expiresAt)}.</p>`);
+}
+ACT['inv-accept'] = f => {
+  if (!validate(f)) return; const v0 = formVals(f), m = DB.vmembers.find(x => x.invite && x.invite.hash === tokHash(v0.token));
+  if (!m || m.status !== 'Invited' || new Date(m.invite.expiresAt) < new Date()) return render();
+  if (normEmail(v0.email) !== normEmail(m.email)) return setErr(f, 'email', 'This is not the email the invitation was sent to');
+  if (v0.pass.length < 8) return setErr(f, 'pass', 'Use at least 8 characters');
+  const v = vendor(m.vendorId); if (!['Approved', 'Active'].includes(v.status)) return render();
+  Object.assign(m, { name: v0.name, status: 'Active', acceptedAt: nowIso(), termsV: DB.config.privacy.noticeVersion }); m.invite.hash = null;
+  m.history.unshift({ at: nowIso(), by: m.name, text: 'Accepted the invitation' });
+  if (v.status === 'Approved') { v.status = 'Active'; v.history.unshift({ at: nowIso(), by: m.name, text: 'Became active: first person accepted an invitation' }); }
+  vTouch(v, `${m.name} joined the partner portal`);
+  hrTell(`${m.name} (${v.name}) accepted the partner invitation`, '#/vendors/' + v.id + '?tab=users', 'check', m.invite.by);
+  DB.session.role = 'partner'; DB.session.userId = m.id; audit('Accepted partner invitation', 'Partner user', m.id, `${m.email} · ${v.name}`);
+  replaceUrl('/'); ACT['switch-role']({ dataset: { role: 'partner', user: m.id } });
+};
+// partner access is checked on every page: a turned-off person or agency is signed out at once
+const partnerOk = () => { const m = vmember(meId()), v = m && vendor(m.vendorId); return !!(m && m.status === 'Active' && v && v.status === 'Active'); };
+{ const sw = ACT['switch-role']; ACT['switch-role'] = el => { if (el.dataset.role === 'partner') { const m = vmember(el.dataset.user || ROLES.partner.user); if (!m || m.status !== 'Active' || vendor(m.vendorId)?.status !== 'Active') return toast('This partner account cannot sign in right now. Its access is off or the agency is not active.', { type: 'err' }); m.lastSeen = nowIso(); vendor(m.vendorId).lastActivity = nowIso(); } sw(el); }; }
+{ const home = VIEWS.home; VIEWS.home = r => isPartner() ? pHome(r) : home(r); }
 
 /* ==========================================================================
    BOOT
